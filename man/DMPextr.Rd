@@ -19,33 +19,55 @@ DMPextr(
 )
 }
 \arguments{
-\item{fit}{A \code{limma} fit object (e.g., result from \code{lmFit()} or \code{eBayes()}).}
+\item{fit}{A \code{limma} fit object (e.g., result from \code{lmFit()} or \code{eBayes()}).
+Its rows must be the probes of \code{ann} and the rows of the beta matrix, in
+the same order.}
 
-\item{ContrastsDM}{A list of contrasts as returned by \code{limma::makeContrasts()}.}
+\item{ContrastsDM}{Character vector of contrast names, columns of
+\code{fit$contrasts} (default: all contrasts).}
 
-\item{p.value}{P-value threshold for filtering DMPs based on adjusted p-value.}
+\item{p.value}{Threshold for the Benjamini-Hochberg adjusted p-value; only
+probes with an adjusted p-value at or below it are returned. Use 1 to
+return all probes.}
 
-\item{beta_normalized}{A matrix of normalized beta values.}
+\item{beta_normalized}{A matrix of normalized beta values (probes x samples,
+with probe names as row names), or a \code{bigstatsr} FBM.}
 
-\item{betas_idx}{An index for subsetting beta values.}
+\item{betas_idx}{For an FBM: a list with the probe names (\code{rn}) and sample
+names (\code{cn}) of its rows and columns.}
 
 \item{mDiff}{Absolute mean methylation difference between groups to filter by.}
 
-\item{ann}{Annotation dataset from manifest with metadata such as gene information, CGI, RefGene, etc.}
+\item{ann}{Annotation with one row per probe and probe names as row names,
+e.g. from \code{minfi::getAnnotation()}. Required.}
 
-\item{writedir}{Directory for saving output files.}
+\item{writedir}{Path prefix for the output files: each contrast is written to
+\code{paste0(writedir, contrast, ".csv")}.}
 
 \item{writeOut}{Logical, whether to save results as CSV files (default: \code{TRUE}).}
 
-\item{ncores}{Number of cores to use for parallel processing (optional).}
+\item{ncores}{Deprecated and ignored: contrasts are no longer processed in
+parallel.}
 
-\item{columns}{Optional columns to select from \code{limma::topTable}.}
+\item{columns}{Unused; kept for backward compatibility.}
 }
 \value{
-A \code{data.table} containing the extracted DMPs, including annotation, methylation values, and statistical information.
+A \code{data.frame} with one row per probe and contrast: the annotation
+columns, \code{rn} (the probe's row in the beta matrix), the \code{limma} statistics
+(\code{logFC}, \code{AveExpr}, \code{t}, \code{P.Value}, \code{adj.P.Val}, \code{B}), \code{Type} ("Hyper" or
+"Hypo" from \code{logFC}; replaces an annotation column of that name),
+\code{Contrast} and \code{diff_meanMeth}. \code{diff_meanMeth} is the difference of the
+mean beta values of the groups in the contrast, not adjusted for
+covariates in the model. Row names are the probe names, made unique
+across contrasts.
 }
 \description{
 This function processes a set of contrasts, extracts Differentially Methylated Positions (DMPs) using \code{limma::topTable},
 and adds gene annotation and methylation values. The function also filters DMPs based on mean methylation difference
 and allows for saving the results to CSV files.
+
+The contrasts are processed one after another. The difference in mean
+methylation is computed for all probes and contrasts at once as a matrix
+product, so the beta values are read only once and no parallel workers are
+started.
 }

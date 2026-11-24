@@ -46,7 +46,6 @@ Imports:
     assertthat,
     bigstatsr,
     data.table,
-    foreach,
     fs,
     ggfortify,
     ggplot2,
@@ -69,16 +68,13 @@ Imports:
     qs2,
     utils,
     writexl,
-    doParallel,
     htmlwidgets,
     jsonlite,
     knitr,
     rmarkdown,
     tibble,
-    itertools,
     rlang,
     stringi,
-    parallel,
     tools
 Depends: 
     R (>= 4.6)

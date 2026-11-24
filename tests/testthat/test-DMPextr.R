@@ -1,10 +1,9 @@
 # Small limma fit on artificial beta values: 3 groups of 2 samples, probes with
 # different group differences, so that topTable() reorders them.
-fake_dmp_input <- function() {
+fake_dmp_input <- function(shift_b = seq(-0.3, 0.3, length.out = 40)) {
   set.seed(1)
-  n_probes <- 40
+  n_probes <- length(shift_b)
   group <- factor(rep(c("A", "B", "C"), each = 2))
-  shift_b <- seq(-0.3, 0.3, length.out = n_probes)
   shift_c <- rev(shift_b) / 2
   base <- stats::runif(n_probes, 0.35, 0.65)
   betas <- cbind(base, base, base + shift_b, base + shift_b, base + shift_c, base + shift_c) +
@@ -69,4 +68,113 @@ test_that("the mDiff filter uses each probe's own difference", {
 
   diffs <- group_mean_diff(input, "A-B")
   expect_setequal(res$Name, names(diffs)[abs(diffs) >= 0.15])
+})
+
+test_that("the result keeps its layout: data.frame, column order, unique probe row names", {
+  input <- fake_dmp_input()
+
+  res <- DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas,
+                 mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expect_s3_class(res, "data.frame")
+  expect_false(inherits(res, "data.table"))
+  expect_equal(names(res), c("ProbeID", "Name", "chr", "rn", "logFC", "AveExpr", "t",
+                             "P.Value", "adj.P.Val", "B", "Type", "Contrast", "diff_meanMeth"))
+  expect_equal(unique(res$Contrast), c("A-B", "A-C"))
+  first <- res$Name[res$Contrast == "A-B"]
+  second <- res$Name[res$Contrast == "A-C"]
+  expect_equal(rownames(res), make.unique(c(first, second), sep = ""))
+  expect_equal(res$ProbeID[res$rn], res$Name[res$rn])
+  expect_true(all(input$ann$Name[res$rn] == res$Name))
+})
+
+test_that("p.value filters by the adjusted p-value (#7)", {
+  input <- fake_dmp_input()
+  all <- DMPextr(fit = input$fit, ContrastsDM = "A-B", p.value = 1,
+                 beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
+  cutoff <- sort(all$adj.P.Val)[10]
+
+  res <- DMPextr(fit = input$fit, ContrastsDM = "A-B", p.value = cutoff,
+                 beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expect_setequal(res$Name, all$Name[all$adj.P.Val <= cutoff])
+})
+
+test_that("a contrast with a single DMP is returned, one without DMPs warns (#7)", {
+  # only the first probe differs between A and B
+  input <- fake_dmp_input(shift_b = c(0.4, rep(0, 39)))
+  args <- list(fit = input$fit, ContrastsDM = "A-B", beta_normalized = input$betas,
+               mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  one <- do.call(DMPextr, c(args, p.value = 0.05))
+  expect_equal(one$Name, "cg01")
+
+  expect_warning(none <- do.call(DMPextr, c(args, p.value = 1e-300)),
+                 "No DMP found for contrast: A-B")
+  expect_equal(nrow(none), 0)
+  expect_equal(names(none), names(one))
+})
+
+test_that("a beta value of exactly 0 counts in its group's mean (#7)", {
+  input <- fake_dmp_input()
+  input$betas[1, 1] <- 0
+
+  res <- DMPextr(fit = input$fit, ContrastsDM = "A-B", p.value = 1,
+                 beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expected <- group_mean_diff(input, "A-B")[res$Name]
+  expect_equal(res$diff_meanMeth, unname(expected), tolerance = 1e-12)
+})
+
+test_that("missing ann and misaligned probes give clear errors (#7)", {
+  input <- fake_dmp_input()
+
+  expect_error(DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas,
+                       mDiff = 0, writeOut = FALSE),
+               "`ann` is required")
+
+  shuffled <- input$betas[rev(rownames(input$betas)), ]
+  expect_error(DMPextr(fit = input$fit, p.value = 1, beta_normalized = shuffled,
+                       mDiff = 0, ann = input$ann, writeOut = FALSE),
+               "do not match")
+
+  expect_error(DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas[, 1:5],
+                       mDiff = 0, ann = input$ann, writeOut = FALSE),
+               "5 samples")
+})
+
+test_that("ncores is ignored with a warning (#7)", {
+  input <- fake_dmp_input()
+  args <- list(fit = input$fit, p.value = 1, beta_normalized = input$betas,
+               mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expect_warning(with_cores <- do.call(DMPextr, c(args, ncores = 2)), "`ncores` is ignored")
+
+  expect_identical(with_cores, do.call(DMPextr, args))
+})
+
+test_that("in-memory betas leave no temporary file, writeOut writes to writedir (#7)", {
+  input <- fake_dmp_input()
+  before <- list.files(tempdir(), recursive = TRUE)
+  out <- withr::local_tempdir()
+
+  expect_message(
+    DMPextr(fit = input$fit, ContrastsDM = "A-B", p.value = 1, beta_normalized = input$betas,
+            mDiff = 0, ann = input$ann, writeOut = TRUE, writedir = file.path(out, "DMP_")),
+    "DMP_A-B.csv")
+
+  expect_true(file.exists(file.path(out, "DMP_A-B.csv")))
+  expect_setequal(setdiff(list.files(tempdir(), recursive = TRUE), before),
+                  list.files(out, recursive = TRUE) |> (\(f) file.path(basename(out), f))())
+})
+
+test_that("a subset of contrasts gets the statistics of the named contrast (#7)", {
+  input <- fake_dmp_input()
+
+  res <- DMPextr(fit = input$fit, ContrastsDM = "A-C", p.value = 1,
+                 beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expected <- limma::topTable(input$fit, coef = "A-C", number = Inf)
+  expect_equal(res$logFC, expected$logFC)
+  expect_equal(res$diff_meanMeth, res$logFC, tolerance = 1e-12)
 })
