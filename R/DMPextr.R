@@ -5,27 +5,45 @@
 #' and adds gene annotation and methylation values. The function also filters DMPs based on mean methylation difference
 #' and allows for saving the results to CSV files.
 #'
+#' The contrasts are processed one after another. The difference in mean
+#' methylation is computed for all probes and contrasts at once as a matrix
+#' product, so the beta values are read only once and no parallel workers are
+#' started.
+#'
 #' @param fit A `limma` fit object (e.g., result from `lmFit()` or `eBayes()`).
-#' @param ContrastsDM A list of contrasts as returned by `limma::makeContrasts()`.
-#' @param p.value P-value threshold for filtering DMPs based on adjusted p-value.
-#' @param beta_normalized A matrix of normalized beta values.
-#' @param betas_idx An index for subsetting beta values.
+#'   Its rows must be the probes of `ann` and the rows of the beta matrix, in
+#'   the same order.
+#' @param ContrastsDM Character vector of contrast names, columns of
+#'   `fit$contrasts` (default: all contrasts).
+#' @param p.value Threshold for the Benjamini-Hochberg adjusted p-value; only
+#'   probes with an adjusted p-value at or below it are returned. Use 1 to
+#'   return all probes.
+#' @param beta_normalized A matrix of normalized beta values (probes x samples,
+#'   with probe names as row names), or a `bigstatsr` FBM.
+#' @param betas_idx For an FBM: a list with the probe names (`rn`) and sample
+#'   names (`cn`) of its rows and columns.
 #' @param mDiff Absolute mean methylation difference between groups to filter by.
-#' @param ann Annotation dataset from manifest with metadata such as gene information, CGI, RefGene, etc.
-#' @param writedir Directory for saving output files.
+#' @param ann Annotation with one row per probe and probe names as row names,
+#'   e.g. from `minfi::getAnnotation()`. Required.
+#' @param writedir Path prefix for the output files: each contrast is written to
+#'   `paste0(writedir, contrast, ".csv")`.
 #' @param writeOut Logical, whether to save results as CSV files (default: `TRUE`).
-#' @param ncores Number of cores to use for parallel processing (optional).
-#' @param columns Optional columns to select from `limma::topTable`.
+#' @param ncores Deprecated and ignored: contrasts are no longer processed in
+#'   parallel.
+#' @param columns Unused; kept for backward compatibility.
 #'
-#' @return A `data.table` containing the extracted DMPs, including annotation, methylation values, and statistical information.
+#' @return A `data.frame` with one row per probe and contrast: the annotation
+#'   columns, `rn` (the probe's row in the beta matrix), the `limma` statistics
+#'   (`logFC`, `AveExpr`, `t`, `P.Value`, `adj.P.Val`, `B`), `Type` ("Hyper" or
+#'   "Hypo" from `logFC`; replaces an annotation column of that name),
+#'   `Contrast` and `diff_meanMeth`. `diff_meanMeth` is the difference of the
+#'   mean beta values of the groups in the contrast, not adjusted for
+#'   covariates in the model. Row names are the probe names, made unique
+#'   across contrasts.
 #'
-#' @import minfi
 #' @import data.table
 #' @import limma
-#' @import foreach
 #' @import bigstatsr
-#' @import doParallel
-#' @import itertools
 #'
 #' @export
 #'
@@ -47,111 +65,100 @@ DMPextr <- function(
     mDiff, ann = NULL, writedir = "analysis/DMP_", writeOut = TRUE, ncores = NULL, columns = TRUE
 ) {
 
-  # Check if annotation is provided, if not, use Illumina annotation
   if (is.null(ann)) {
-    dt_epic <- as.data.table(IlluminaHumanMethylationEPICanno.ilm10b4.hg19::Other, keep.rownames = "ProbeID")
-    dt_450k <- as.data.table(IlluminaHumanMethylation450kanno.ilmn12.hg19::Other, keep.rownames = "ProbeID")
-    ann <- merge(dt_epic, dt_450k, all = TRUE)
+    stop("`ann` is required: an annotation with one row per probe and probe ",
+         "names as row names, e.g. from minfi::getAnnotation().", call. = FALSE)
+  }
+  if (!is.null(ncores)) {
+    warning("`ncores` is ignored: DMPextr() no longer runs contrasts in parallel.",
+            call. = FALSE)
   }
 
-
-  # Create a bigstatsr FBM (File-backed Big Matrix) for beta values
-  if(class(beta_normalized)[1] != "FBM"){
-    ann <- ann[rownames(beta_normalized), ]
-    betas <- bigstatsr::FBM(NROW(beta_normalized), NCOL(beta_normalized))
-    betas[] <- as.matrix(beta_normalized)
-  }else{
-    betas <- beta_normalized
-    ann <- ann[betas_idx$rn, ]
+  # Beta values: an in-memory matrix or a bigstatsr FBM; the annotation is put
+  # in the order of the beta rows
+  is_fbm <- inherits(beta_normalized, "FBM")
+  if (is_fbm) {
+    probes <- betas_idx$rn
+  } else {
+    beta_normalized <- as.matrix(beta_normalized)
+    probes <- rownames(beta_normalized)
   }
-
+  ann <- ann[probes, ]
   ann <- data.table::as.data.table(ann, keep.rownames = "ProbeID")
-
   ann$rn <- 1:nrow(ann)
 
-  # Set the number of cores for parallel processing
-  if (is.null(ncores)) ncores <- length(ContrastsDM)
-
-  # Initialize parallel cluster
-  cl <- parallel::makeCluster(ncores, outfile = "", useXDR = FALSE, type = "FORK")
-  parallel::clusterEvalQ(
-    cl, {
-      requireNamespace(c("limma", "data.table"))
-      data.table::setDTthreads(0)
-    }
-  )
-  doParallel::registerDoParallel(cl)
-
-  message("Processing ", length(ContrastsDM), " contrasts. Using ", ncores, " cores.")
-
-  # Use parallel processing to iterate through contrasts
-  res <- foreach::foreach(
-    i = itertools::isplitIndices(length(ContrastsDM), chunks = ncores),
-    .combine = 'rbind',
-    .packages = c("limma", "data.table"),
-    .inorder = FALSE,
-    .errorhandling = "pass"
-  ) %dopar% {
-    # Extract DMPs using limma::topTable
-    DMP_1 <- limma::topTable(
-      fit,
-      num = Inf,
-      coef = i,
-      genelist = ann,
-      p.value = 1
-    )
-    # DMP_1 is sorted by significance; its "rn" column (from ann) is each
-    # probe's row in betas and is used below, so it must not be renumbered.
-    # If no DMPs found, return a data.table with proper column names
-    if (nrow(DMP_1) < 2) {
-      warning(paste("No DMP found for contrast:", ContrastsDM[i], sep = " "))
-      dt <- ann[0, ]
-      dt[, c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val", "B") := numeric()]
-      dt$Type <- character(length = 0L)
-      dt$Contrast <- character(length = 0L)
-      dt$diff_meanMeth <- numeric(length = 0L)
-      return(dt)
-    } else {
-      # Add a "Type" column based on logFC
-      DMP_1$Type <- "Hyper"
-      DMP_1$Type[which(DMP_1$logFC < 0)] <- "Hypo"
-
-      # Extract specific columns from annotation
-      # DMP_1[, columns]
-
-      # Add "Contrast" column
-      DMP_1$Contrast <- ContrastsDM[i]
-
-      # Extract methylation values for DMPs and samples
-      c1 <- fit$contrasts[, ContrastsDM[i]]
-      c1 <- c1[c1 != 0]
-      vars1 <- names(c1)
-      design <- fit$design[, vars1]
-      design <- t(design) * c1
-
-      b <- betas[DMP_1$rn, ]
-      DMP_1$diff_meanMeth <- rowSums(
-        apply(
-          design,
-          1,
-          function(x) apply(b %*% diag(x), 1, function(y) mean(y[y != 0]))
-        )
-      )
-
-      # Filter for absolute methylation difference
-      DMP_1 <- DMP_1[which(abs(DMP_1$diff_meanMeth) >= mDiff), ]
-
-      # Write output file
-      if (writeOut == TRUE) {
-        cat(paste("writing analysis/DMP_", ContrastsDM[i], ".csv\n", sep = ""))
-        data.table::fwrite(DMP_1, file = paste(writedir, ContrastsDM[i], ".csv", sep = ""))
-      }
-
-      return(DMP_1)
-    }
+  # topTable() and the beta rows are matched to the fit by position, so the
+  # probes must be in the same order everywhere
+  fit_probes <- rownames(fit$coefficients)
+  if (nrow(fit$coefficients) != nrow(ann) ||
+      (!is.null(fit_probes) && !identical(fit_probes, ann$ProbeID))) {
+    stop("The probes of `fit` do not match the rows of the beta matrix and ",
+         "`ann` (same probes in the same order).", call. = FALSE)
+  }
+  if (NCOL(beta_normalized) != nrow(fit$design)) {
+    stop("The beta matrix has ", NCOL(beta_normalized), " samples, the design of `fit` ",
+         nrow(fit$design), ".", call. = FALSE)
   }
 
-  # Stop parallel cluster
-  parallel::stopCluster(cl)
-  return(res)
+  # Difference in mean methylation for all probes and contrasts: each column of
+  # weights gives, per sample, its contrast coefficient divided by the size of
+  # its group, so betas %*% weights is the contrast of the group means
+  weights <- vapply(ContrastsDM, function(contrast) {
+    coefs <- fit$contrasts[, contrast]
+    coefs <- coefs[coefs != 0]
+    groups <- fit$design[, names(coefs), drop = FALSE]
+    as.vector(groups %*% (coefs / colSums(groups != 0)))
+  }, numeric(nrow(fit$design)))
+  weights <- matrix(weights, ncol = length(ContrastsDM))
+  diffs <- if (is_fbm) {
+    bigstatsr::big_prodMat(beta_normalized, weights)
+  } else {
+    beta_normalized %*% weights
+  }
+
+  stats_columns <- c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val", "B")
+  probe_names <- character()
+  results <- vector("list", length(ContrastsDM))
+  for (k in seq_along(ContrastsDM)) {
+    contrast <- ContrastsDM[k]
+
+    # Extract DMPs using limma::topTable; "rn" is each probe's row in betas
+    tt <- limma::topTable(fit, coef = contrast, number = Inf,
+                          genelist = data.frame(rn = ann$rn), p.value = p.value)
+    if (nrow(tt) == 0) {
+      # topTable() returns no statistics columns when no probe passes p.value
+      warning("No DMP found for contrast: ", contrast, call. = FALSE)
+      tt <- data.frame(rn = integer(), sapply(stats_columns, function(x) numeric(),
+                                              simplify = FALSE))
+    }
+
+    DMP_1 <- cbind(ann[tt$rn], data.table::as.data.table(tt[, stats_columns]))
+
+    # Add a "Type" column based on logFC
+    DMP_1$Type <- "Hyper"
+    DMP_1$Type[which(DMP_1$logFC < 0)] <- "Hypo"
+
+    DMP_1$Contrast <- rep(contrast, nrow(DMP_1))
+    DMP_1$diff_meanMeth <- diffs[tt$rn, k]
+
+    # Filter for absolute methylation difference
+    keep <- which(abs(DMP_1$diff_meanMeth) >= mDiff)
+    DMP_1 <- DMP_1[keep]
+
+    # Write output file
+    if (writeOut == TRUE) {
+      file <- paste0(writedir, contrast, ".csv")
+      message("writing ", file)
+      data.table::fwrite(DMP_1, file = file)
+    }
+
+    probe_names <- c(probe_names, rownames(tt)[keep])
+    results[[k]] <- DMP_1
+  }
+
+  res <- data.table::rbindlist(results)
+  rm(results)
+  data.table::setDF(res)
+  rownames(res) <- make.unique(probe_names, sep = "")
+  res
 }
