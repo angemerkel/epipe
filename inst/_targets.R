@@ -269,7 +269,7 @@ targets <- tarchetypes::tar_map(
 
   # DMRS
   tar_target(dmrs,epipe::find_dmrs(beta_values=betas_matrix,model=model,fdr = fdrDMR,bcutoff = 0.05, min.cpg=min.cpgDMR,
-                                   arraytype=arraytype,pal=pal_discrete),deployment = "worker"),
+                                   arraytype=arraytype),deployment = "worker"),
 
 
 
