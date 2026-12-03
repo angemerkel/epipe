@@ -179,8 +179,8 @@ if('removed_sex' %in% attributes(metadata(clean))$names){
   removed_probes_sex<-metadata(clean)$removed_sex
 }else{removed_probes_sex<-NULL}
 
-if('preprocess' %in% attributes(metadata(clean))$names){
-  removed_probes_cr<-metadata(clean)$preprocess
+if('removed_xreactive' %in% attributes(metadata(clean))$names){
+  removed_probes_cr<-metadata(clean)$removed_xreactive
 }else{removed_probes_cr<-NULL}
 
 if('removed_Snps' %in% attributes(metadata(clean))$names){
