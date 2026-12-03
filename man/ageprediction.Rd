@@ -4,20 +4,37 @@
 \alias{ageprediction}
 \title{Age prediction}
 \usage{
-ageprediction(object, clock_name = "Horvath", predict_age = TRUE)
+ageprediction(
+  object,
+  clock_name = "Horvath",
+  predict_age = TRUE,
+  beta_source = object
+)
 }
 \arguments{
-\item{object}{MethylSet object}
+\item{object}{MethylSet (or other minfi object) whose \code{colData()} receives the
+predicted age.}
 
-\item{clock_name}{Name of the age clock used to predict age. Default=Horvath (horvath 2013). Currently "Hannum", "Levine", "BNN", "skinHorvath", "PedBE", "Wu", "TL", "BLUP", "EN" and "all" are available.}
+\item{clock_name}{Name of the age clock used to predict age. Default=Horvath (horvath 2013). Currently "Hannum", "Levine", "BNN", "skinHorvath", "PedBE", "Wu", "TL", "BLUP", "EN" are available.}
 
 \item{predict_age}{Logical value, whether to predict age or not. Default=TRUE}
+
+\item{beta_source}{Object whose beta values are used for the prediction
+(default: \code{object}). Must contain all samples of \code{object}.}
 }
 \value{
-mSet object with predicted age values in colData().
+\code{object} with the predicted age in \code{colData()$predictedAge}. A clock
+that cannot be estimated for the data (e.g. too many of its CpGs missing)
+gives \code{NA}, with a warning.
 }
 \description{
 This function predicts biological age from DNA methylation data.
+}
+\details{
+Clocks need all their CpGs. Probe filtering in \code{\link[=prep]{prep()}} (SNPs, cross-reactive
+probes, sex chromosomes) removes some of them, which biases the prediction,
+so pass the normalized data from before the filtering as \code{beta_source}. The
+pipeline does this.
 }
 \examples{
 data("mSet_normalized")

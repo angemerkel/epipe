@@ -110,8 +110,8 @@ targets <- tarchetypes::tar_map(
   tar_target(clean, epipe::prep(normalize, remove_sex = remove_sex, arraytype = arraytype,sexplot_folder= custom_paths[["sexplot_folder"]],predict_sex=sex_prediction)),
 
 
-  # Predict age
-  tar_target(clean_age,epipe::ageprediction(clean)),
+  # Predict age, from the normalized data before probe filtering
+  tar_target(clean_age,epipe::ageprediction(clean, beta_source = normalize)),
 
   # Deconvolution
   tar_target(clean_all_deconv,epipe::celldeconvolution(rgSet,clean_age,arraytype = arraytype)),

@@ -10,7 +10,9 @@
 #' @param sexplot_folder Path to save the sex plot
 #' @param predict_sex Logical, whether to predict and plot sex. Default is TRUE.
 #'
-#' @return Preprocessed MethylSet object with predictedSex added in the colData()
+#' @return Preprocessed MethylSet object with predictedSex added in the colData().
+#'   Its `metadata()` lists the removed probes: `removed_Snps`, `removed_xreactive`,
+#'   `removed_sex` (only if `remove_sex = TRUE`), and `preprocess` (all of them).
 #'
 #' @import minfi
 #' @import maxprobes
@@ -54,7 +56,7 @@ prep <- function(mSetSqn, remove_sex = TRUE, sexchr = c("chrX", "chrY"), arrayty
   metadata(mSetSqn)$removed_Snps <- setdiff(probeID_start, Snps_rm)
 
   # Step 2: Remove cross-reactive probes
-  remove_cross_reactive_probes(mSetSqn, sexchr)
+  mSetSqn <- remove_cross_reactive_probes(mSetSqn, sexchr)
 
   # Step 3: Sex prediction & removal
   if (predict_sex){
@@ -93,7 +95,7 @@ remove_cross_reactive_probes <- function(mSetSqn, sexchr) {
     # For other arrays, use maxprobes::dropXreactiveLoci
     mSetSqn <- maxprobes::dropXreactiveLoci(mSetSqn)
   }
-  metadata(mSetSqn)$removed_sex <- setdiff(probeID_start,rownames(mSetSqn))
+  metadata(mSetSqn)$removed_xreactive <- setdiff(probeID_start,rownames(mSetSqn))
   return(mSetSqn)
 }
 

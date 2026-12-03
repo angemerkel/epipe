@@ -27,7 +27,9 @@ prep(
 \item{predict_sex}{Logical, whether to predict and plot sex. Default is TRUE.}
 }
 \value{
-Preprocessed MethylSet object with predictedSex added in the colData()
+Preprocessed MethylSet object with predictedSex added in the colData().
+Its \code{metadata()} lists the removed probes: \code{removed_Snps}, \code{removed_xreactive},
+\code{removed_sex} (only if \code{remove_sex = TRUE}), and \code{preprocess} (all of them).
 }
 \description{
 This function performs preprocessing steps on a MethylSet object, such as removing probes with known SNPs,
