@@ -11,7 +11,7 @@ find_dmrs(
   p.value = "fdr",
   bcutoff = 0.05,
   min.cpg = 5,
-  pal,
+  pal = NULL,
   output_dir = "./",
   arraytype
 )
@@ -28,6 +28,8 @@ find_dmrs(
 \item{bcutoff}{Beta value cutoff.}
 
 \item{min.cpg}{Minimum number of CpGs in a DMR.}
+
+\item{pal}{Not used. Accepted so that existing \verb{_targets.R} files keep working.}
 
 \item{output_dir}{Path to folder to save results.}
 

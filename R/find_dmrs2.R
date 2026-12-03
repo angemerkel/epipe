@@ -12,6 +12,7 @@
 #' @param min.cpg Minimum number of CpGs in a DMR.
 #' @param output_dir Path to folder to save results.
 #' @param arraytype Type of array. EPICv2, EPIC or 450K.
+#' @param pal Not used. Accepted so that existing `_targets.R` files keep working.
 #
 #'
 #' @return A data.table containing the identified DMRs.
@@ -30,28 +31,12 @@
 # dmrs<-find_dmrs(beta_values = beta_matrix,model = model,pal=c("#1B9E77","#7570B3","#D95F02"),output_dir = './',arraytype='EPICv2')
 
 
-find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.05, min.cpg = 5,pal,output_dir='./',arraytype){
+find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.05, min.cpg = 5,pal = NULL,output_dir='./',arraytype){
 
   m_values <- minfi::logit2(beta_values)
 
   # Contrast matrix
   contrast_matrix <- model$contrasts
-
-  # Create colors for the plots
-  sample_type <- apply(model$design, 1, function(row) {
-    if (row["Control"] == 1) {
-      return("Control")
-    } else if (row["Treated"] == 1) {
-      return("Treated")
-    } else if (row["Untreat"] == 1) {
-      return("Untreat")
-    }
-  })
-
-
-  sample_conditions <- colnames(model$design)
-  group_colors<-setNames(pal,sample_conditions)
-  cols <- group_colors[sample_type]
 
   final_dmr_table<-data.table::data.table()
 
@@ -112,25 +97,6 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
 
         dmr_dt<-data.table::data.table(as.data.frame(results.ranges))
         dmr_dt<-dmr_dt[,Contrast:=contrast]
-
-        # Sort DMRS
-        sorted_results <- results.ranges[order(results.ranges$min_smoothed_fdr, -abs(results.ranges$meandiff))]
-
-        # Select top 10 DMRS for the plot (if there are up to 10)
-        num_top_dmrs<-min(10, length(sorted_results))
-        top_dmrs <- sorted_results[1:num_top_dmrs]
-
-        # for (i in 1:num_top_dmrs) {
-        #
-        #   plot_file <- paste0(output_dir, contrast, "_", i, ".png")
-        #   png(plot_file, width = 800, height = 600)
-        #
-        #   DMR.plot(ranges = results.ranges,dmr = i,CpGs = my_annotation, what = "Beta",
-        #            arraytype = "EPICv2",phen.col = cols,genome = "hg38")
-        #
-        #   dev.off()
-        #
-        # }
       }
 
 

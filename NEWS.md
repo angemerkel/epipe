@@ -7,6 +7,7 @@
 ## Bug fixes
 
 * **Changes DMP results.** `diff_meanMeth`, the difference in mean methylation between the groups of a contrast, was computed for other probes than the rows it was reported in. As a result, the `mDiffDMP` filter dropped about half of the significant DMPs at random, and the split of DMP genes into `hyper_pathway.csv` and `hypo_pathway.csv` was random. Each probe now gets its own difference. In the bundled EPICv2 example, the Control-Treated contrast now has 211,144 DMPs instead of 113,193. The `rn` column of the DMP tables now holds each probe's row in the beta matrix instead of its rank. DMRs are not affected (#13).
+* The DMR step (`find_dmrs()`) no longer fails for datasets whose groups are not named Control, Treated and Untreat, like those of the bundled example. It stopped with "missing value where TRUE/FALSE needed" while choosing plot colours that were never used. Its `pal` argument is now ignored (#16).
 * The `dmps` step needs much less memory and no longer starts parallel worker processes, which could exhaust the memory of a 30 GB machine even for the bundled example. Results are unchanged. `DMPextr()`'s `ncores` argument is ignored, with a warning (#7).
 * `DMPextr()` (#7):
   - with a subset of the model's contrasts in `ContrastsDM`, it took the statistics of the wrong contrasts (by position instead of by name);
