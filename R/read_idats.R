@@ -3,7 +3,7 @@
 #' Load IDAT files into a rgSet, names them correctly, and annotates them based on the array type.
 #' @name read_idats
 #' @param ss A data.table containing the sample sheet file.
-#' @param arraytype A character string specifying the array platform used. (options: "450K", "EPIC", "EPICv2"). If `NULL`, the array type will be inferred from the sample sheet if available.
+#' @param arraytype A character string specifying the array platform used: "450K", "EPICv1" or "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning). If `NULL`, it is taken from the `arraytype` column of the sample sheet if there is one, and otherwise detected from the IDAT files. A given array type must match the IDAT files.
 #' @param idats_folder Optional. A character string specifying the path to the folder containing IDAT files, if it is not correctly specified in the `Basename` column of the samplesheet.
 #' @param idcol The column name in the sample sheet that contains unique identifiers for samples.(eg. Sample_Name)
 #' @param description A description for the rgSet (default: "").
@@ -61,17 +61,6 @@ read_idats <- function(ss, arraytype = NULL, idats_folder = NULL, idcol = NULL, 
       arraytype <- "guess"
     }
   }
-
-  arraytype <- switch(
-    arraytype,
-    "EPICv2" = "IlluminaHumanMethylationEPICv2",
-    "EPIC" = "IlluminaHumanMethylationEPIC",
-    "450K" = "IlluminaHumanMethylation450k",
-    "27K" = "IlluminaHumanMethylation27k",
-    "mammal" = "HorvathMammalMethylChip40",
-    "guess"
-  )
-
 
   if (!is.null(idats_folder)) {
     # If idats_folder is provided, construct Basename using it

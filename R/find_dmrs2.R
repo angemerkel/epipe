@@ -11,7 +11,7 @@
 #' @param bcutoff Beta value cutoff.
 #' @param min.cpg Minimum number of CpGs in a DMR.
 #' @param output_dir Path to folder to save results.
-#' @param arraytype Type of array. EPICv2, EPIC or 450K.
+#' @param arraytype Type of array: "450K", "EPICv1" or "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning). Sets DMRcate's annotation and the genome build of the gene names (hg19 for 450K and EPIC v1, hg38 for EPICv2).
 #' @param pal Not used. Accepted so that existing `_targets.R` files keep working.
 #
 #'
@@ -33,6 +33,7 @@
 
 find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.05, min.cpg = 5,pal = NULL,output_dir='./',arraytype){
 
+  array <- array_info(arraytype)
   m_values <- minfi::logit2(beta_values)
 
   # Contrast matrix
@@ -43,7 +44,7 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
   # Find DMRs for each contrast
   for (contrast in colnames(contrast_matrix)) {
 
-    if (arraytype=='EPICv2'){
+    if (array$name == "EPICv2"){
       my_annotation <- cpg.annotate(
         datatype = 'array',
         object = m_values,
@@ -61,7 +62,7 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
         object = m_values,
         what = 'M',
         analysis.type = "differential",
-        arraytype = arraytype,
+        arraytype = array$dmrcate,
         design = model$design,
         contrasts = TRUE,
         cont.matrix = contrast_matrix,
@@ -93,7 +94,7 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
           meandiff = numeric(), overlapping.genes = character(), Contrast = character()) # EMPTY DT
 
       } else{
-        results.ranges<-extractRanges(dmrcoutput,genome='hg38')
+        results.ranges<-extractRanges(dmrcoutput,genome=array$genome)
 
         dmr_dt<-data.table::data.table(as.data.frame(results.ranges))
         dmr_dt<-dmr_dt[,Contrast:=contrast]

@@ -11,7 +11,7 @@ celldeconvolution(raw_object, object, arraytype)
 
 \item{object}{MehtylSet object with normalized data.}
 
-\item{arraytype}{Vector containing the name of the array platform. Options: '450K', 'EPIC', 'EPICv2'.}
+\item{arraytype}{Vector containing the name of the array platform. Options: "450K", "EPICv1", "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning).}
 }
 \value{
 A MethylSet object containing deconvolution results in the colData slot.

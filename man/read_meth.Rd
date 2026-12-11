@@ -9,7 +9,7 @@ read_meth(targets, arraytype = NULL)
 \arguments{
 \item{targets}{A data frame or data.table containing sample metadata, including the paths to the IDAT files.}
 
-\item{arraytype}{A character string specifying the array platform. Options include "450K", "EPIC", "EPICv2", "27K", or "mammal". If \code{NULL} or "guess", the array type will be inferred from the data.}
+\item{arraytype}{A character string specifying the array platform: "450K", "EPICv1" or "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning). If \code{NULL} or "guess", the array type detected by minfi is used. Otherwise it must match the detected one.}
 }
 \value{
 RGSet object with assigned array type.

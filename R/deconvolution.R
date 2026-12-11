@@ -6,7 +6,7 @@
 #'
 #' @param raw_object The input raw RGChannelSet.
 #' @param object MehtylSet object with normalized data.
-#' @param arraytype Vector containing the name of the array platform. Options: '450K', 'EPIC', 'EPICv2'.
+#' @param arraytype Vector containing the name of the array platform. Options: "450K", "EPICv1", "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning).
 #'
 #' @return A MethylSet object containing deconvolution results in the colData slot.
 #'
@@ -28,13 +28,14 @@
 
 
 celldeconvolution<-function(raw_object, object, arraytype){
+  array <- array_info(arraytype)
 
   # Cell type proportion estimation ---> Check issues of immunomethylomics/FlowSorted.Blood.EPIC git repo
-  if (arraytype %in% c("EPIC", "450K")){
+  if (array$name %in% c("EPICv1", "450K")){
     cell.type.prop<-estimateCellCounts2(raw_object) # This function includes a preprocess method.
     cell.type.prop<-cell.type.prop$prop
 
-  } else if (arraytype == 'EPICv2'){ # If arraytype is EPICv2 follow a specific workflow
+  } else if (array$name == 'EPICv2'){ # If arraytype is EPICv2 follow a specific workflow
     MSet <-preprocessNoob(raw_object)
     Betas<-getBeta(MSet)
     Betas<- sesame::betasCollapseToPfx(Betas)
@@ -57,7 +58,7 @@ celldeconvolution<-function(raw_object, object, arraytype){
   # Download the reference data on first use (sesameDataCache skips data that is already cached)
   sesameData::sesameDataCache("leukocyte.betas")
 
-  if (arraytype == 'EPICv2'){
+  if (array$name == 'EPICv2'){
 
     #Be sure that row names are correctly named
     rownames(beta_values)<- sub("_.*$", "", rownames(beta_values))
@@ -68,7 +69,7 @@ celldeconvolution<-function(raw_object, object, arraytype){
 
   } else{
 
-    leuk.prop<-estimateLeukocyte(beta_values,platform=arraytype)
+    leuk.prop<-estimateLeukocyte(beta_values,platform=array$sesame)
   }
 
 
