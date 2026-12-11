@@ -34,7 +34,9 @@ filter <- function(rgSet, sampGroups = NULL, sampNames = "Sample_Name", save_bar
                    qc_folder = "analysis/intermediate/QC") {
   metadata(rgSet)$bad_samples <- character(0)
   metadata(rgSet)$bad_probes <- character(0)
-  targets <- data.table::as.data.table(colData(rgSet), keep.rownames = "rn")
+  # colData() is a Bioconductor DataFrame, which has no direct conversion to
+  # data.table; setDT() converts the data.frame in place, without a second copy
+  targets <- data.table::setDT(as.data.frame(colData(rgSet)), keep.rownames = "rn")
   # Check if 'sampNames' is in 'rgSet@colData', otherwise use colnames(rgSet)
   if (!(sampNames %in% names(targets))){
     sampNames <- colnames(rgSet)

@@ -84,7 +84,10 @@ DMPextr <- function(
     probes <- rownames(beta_normalized)
   }
   ann <- ann[probes, ]
-  ann <- data.table::as.data.table(ann, keep.rownames = "ProbeID")
+  # A Bioconductor DataFrame (e.g. from minfi::getAnnotation()) has no direct
+  # conversion to data.table; setDT() converts the data.frame in place, without
+  # the extra copy as.data.table() makes (the annotation has ~900k rows)
+  ann <- data.table::setDT(as.data.frame(ann), keep.rownames = "ProbeID")
   ann$rn <- 1:nrow(ann)
 
   # topTable() and the beta rows are matched to the fit by position, so the
