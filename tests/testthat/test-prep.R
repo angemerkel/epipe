@@ -24,7 +24,7 @@ small_mset <- function(array, annotation, n_xreactive = 20, n_other = 100) {
 
 arrays <- list(
   EPICv2 = c("IlluminaHumanMethylationEPICv2", "20a1.hg38"),
-  EPIC = c("IlluminaHumanMethylationEPIC", "ilm10b2.hg19"),
+  EPICv1 = c("IlluminaHumanMethylationEPIC", "ilm10b4.hg19"),
   `450K` = c("IlluminaHumanMethylation450k", "ilmn12.hg19")
 )
 

@@ -12,6 +12,7 @@ description <- 'Dna methylation analysis in PIK3CA mutations'
 ## Sample sheet path:
 data_paths<-c(example_EPICv2=system.file("extdata/EPICv2/samplesheet_EPICv2.rds", package = "epipe")) # Substitute system.file for the path to your samplesheet
 
+# Array type: "450K", "EPICv1" or "EPICv2" (must match the IDAT files)
 arraytype <- "EPICv2"
 
 ## IDATS folder path:

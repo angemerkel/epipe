@@ -4,24 +4,17 @@
 \alias{guess_arraytype}
 \title{Guess type of DNA methylation array.}
 \usage{
-guess_arraytype(n_probes)
+guess_arraytype(rgSet)
 }
 \arguments{
-\item{n_probes}{Number of probes detected}
+\item{rgSet}{An RGChannelSet read by minfi.}
 }
 \value{
-Array type, one of:
-\itemize{
-\item IlluminaHumanMethylationEPIC
-\item IlluminaHumanMethylation450k
-\item IlluminaHumanMethylation27k
-\item HorvathMammalMethylChip40
-\item unknown
-}
+Array type: "450K", "EPICv1" or "EPICv2". Other arrays give an error.
 }
 \description{
-Will report the platform of a DNA methylation array given the number
-of probes measured. Adapted from an internal function in \code{minfi} package.
-Returns \emph{unknown} if array platform cannot be determined.
+Returns the array type of an RGChannelSet as epipe names it ("450K",
+"EPICv1" or "EPICv2"). minfi recognises the array when it reads the IDAT
+files and records it in \code{annotation(rgSet)}; this function translates it.
 }
 \keyword{internal}

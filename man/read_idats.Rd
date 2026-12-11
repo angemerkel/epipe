@@ -16,7 +16,7 @@ read_idats(
 \arguments{
 \item{ss}{A data.table containing the sample sheet file.}
 
-\item{arraytype}{A character string specifying the array platform used. (options: "450K", "EPIC", "EPICv2"). If \code{NULL}, the array type will be inferred from the sample sheet if available.}
+\item{arraytype}{A character string specifying the array platform used: "450K", "EPICv1" or "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning). If \code{NULL}, it is taken from the \code{arraytype} column of the sample sheet if there is one, and otherwise detected from the IDAT files. A given array type must match the IDAT files.}
 
 \item{idats_folder}{Optional. A character string specifying the path to the folder containing IDAT files, if it is not correctly specified in the \code{Basename} column of the samplesheet.}
 

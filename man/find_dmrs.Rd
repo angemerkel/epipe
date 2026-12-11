@@ -33,7 +33,7 @@ find_dmrs(
 
 \item{output_dir}{Path to folder to save results.}
 
-\item{arraytype}{Type of array. EPICv2, EPIC or 450K.}
+\item{arraytype}{Type of array: "450K", "EPICv1" or "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning). Sets DMRcate's annotation and the genome build of the gene names (hg19 for 450K and EPIC v1, hg38 for EPICv2).}
 }
 \value{
 A data.table containing the identified DMRs.

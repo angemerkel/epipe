@@ -1,34 +1,13 @@
 #' Guess type of DNA methylation array.
 #'
-#' Will report the platform of a DNA methylation array given the number
-#' of probes measured. Adapted from an internal function in \code{minfi} package.
-#' Returns \emph{unknown} if array platform cannot be determined.
+#' Returns the array type of an RGChannelSet as epipe names it ("450K",
+#' "EPICv1" or "EPICv2"). minfi recognises the array when it reads the IDAT
+#' files and records it in `annotation(rgSet)`; this function translates it.
 #'
-#' @param n_probes Number of probes detected
-#' @return Array type, one of:
-#' \itemize{
-#'   \item IlluminaHumanMethylationEPIC
-#'   \item IlluminaHumanMethylation450k
-#'   \item IlluminaHumanMethylation27k
-#'   \item HorvathMammalMethylChip40
-#'   \item unknown
-#' }
+#' @param rgSet An RGChannelSet read by minfi.
+#' @return Array type: "450K", "EPICv1" or "EPICv2". Other arrays give an error.
 #' @keywords internal
 
-guess_arraytype <- function(n_probes) {
-  if (n_probes >= 622000 && n_probes <= 623000) {
-    array = "IlluminaHumanMethylation450k"
-  } else if (n_probes >= 1050000 && n_probes <= 1053000) {
-    # NOTE: "Current EPIC scan type"
-    array = "IlluminaHumanMethylationEPIC"
-  } else if (n_probes >= 1032000 && n_probes <= 1033000) {
-    # NOTE: "Old EPIC scan type"
-  } else if (n_probes >= 54000 && n_probes <= 56000) {
-    array = "IlluminaHumanMethylation27k"
-  } else if (n_probes >= 41000 & n_probes <= 41100) {
-    array = "HorvathMammalMethylChip40"
-  } else {
-    array = "Unknown"
-  }
-  return(array)
+guess_arraytype <- function(rgSet) {
+  array_info(minfi::annotation(rgSet)[["array"]])$name
 }

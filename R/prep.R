@@ -33,17 +33,7 @@ prep <- function(mSetSqn, remove_sex = TRUE, sexchr = c("chrX", "chrY"), arrayty
   if (length(annotation(mSetSqn)) < 2) {
     # Determine array type if not provided
     if (is.null(arraytype)) {
-      arraytype <- guess_arraytype(nrow(mSetSqn))
-    } else {
-      arraytype <- switch(
-        arraytype,
-        "EPICv2" = "IlluminaHumanMethylationEPICv2",
-        "EPIC" = "IlluminaHumanMethylationEPIC",
-        "450K" = "IlluminaHumanMethylation450k",
-        "27K" = "IlluminaHumanMethylation27k",
-        "mammal" = "HorvathMammalMethylChip40",
-        arraytype
-      )
+      stop("`mSetSqn` has no array annotation: set `arraytype`.", call. = FALSE)
     }
     # Set array-specific annotation
     mSetSqn <- set_array_annotation(mSetSqn, arraytype)
