@@ -24,6 +24,7 @@ tar_option_set(
 
 # Source config.R file
 source("config.R")
+if (!exists("age_clock")) age_clock <- "Garma" # config.R files from before epipe 0.2.0
 
 
 # Some preprocessing of the variables of the config.R file:
@@ -111,7 +112,7 @@ targets <- tarchetypes::tar_map(
 
 
   # Predict age, from the normalized data before probe filtering
-  tar_target(clean_age,epipe::ageprediction(clean, beta_source = normalize)),
+  tar_target(clean_age,epipe::ageprediction(clean, clock_name = age_clock, beta_source = normalize)),
 
   # Deconvolution
   tar_target(clean_all_deconv,epipe::celldeconvolution(rgSet,clean_age,arraytype = arraytype)),

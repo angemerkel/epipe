@@ -44,6 +44,18 @@ sex_prediction<-TRUE
 #snps=TRUE
 
 
+## Age prediction (a quality-control variable, shown in the QC report):
+# Clock from the methylclock package, predicted from the normalized data before
+# probe filtering. The result is the sample variable predictedAge.
+# "Garma" (default) is the only age clock built for 450K, EPIC v1 and EPICv2,
+# but it was trained on whole blood. For other tissues choose e.g. "Horvath" or
+# "AltumAge" (multi-tissue), "skinHorvath" (skin and blood) or "PedBE" (buccal
+# cells, children). Gestational age (weeks): e.g. "Knight", "Bohlin", "Mayne".
+# All clocks: methylclock::clock_list(). NULL: no age prediction.
+# Note: the Garma coefficients are licensed CC-BY-NC-ND (non-commercial use).
+age_clock <- "Garma"
+
+
 ################################################################################
 
 ### Color palettes:

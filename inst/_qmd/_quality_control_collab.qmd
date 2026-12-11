@@ -124,6 +124,64 @@ if ('sex' %in% colnames(df)) {
 
 `r message`
 
+### Age:
+
+```{r}
+eval(
+  substitute(
+    clean_age <- tar_read(clean_age_n),
+    env = list(clean_age_n=paste0("clean_age_",values_row$data_names))
+    )
+  )
+
+age_info <- S4Vectors::metadata(clean_age)$age_prediction
+age_df <- as.data.frame(colData(clean_age))
+age_text <- age_summary <- NULL
+age_table <- by_group <- NULL
+
+if (is.null(age_info) || !"predictedAge" %in% colnames(age_df)) {
+  age_text <- "Age prediction was turned off (`age_clock <- NULL` in config.R)."
+} else {
+  age_text <- paste0(
+    "Age was predicted with the ", age_info$clock, " clock of the methylclock package (",
+    age_info$tissue, ", age in ", age_info$unit, "; ", age_info$source, "), from the normalized data before probe filtering. ",
+    "Predicted age is a quality-control variable: it helps to spot sample mix-ups and differences between the groups ",
+    "that could confound the analysis. It enters the DMP model only if it is listed as a covariate (`covs` in config.R).")
+  if (!is.null(age_info$note)) age_text <- paste(age_text, age_info$note)
+
+  age_table <- data.frame(Sample = age_df[[sample_name_n]], Group = age_df[[sample_groups_n]],
+                          Predicted = round(age_df$predictedAge, 1))
+  recorded <- which(tolower(colnames(age_df)) == "age")
+  if (length(recorded) == 1 && identical(age_info$unit, "years")) {
+    age_table$Recorded <- suppressWarnings(as.numeric(age_df[[recorded]]))
+    age_table$Difference <- round(age_table$Predicted - age_table$Recorded, 1)
+    age_table$Flag <- ifelse(abs(age_table$Difference) > 10, "check", "")
+    n_flag <- sum(age_table$Flag == "check", na.rm = TRUE)
+    age_summary <- paste0(n_flag, " of ", nrow(age_table),
+                          " samples differ from their recorded age by more than 10 years (flagged \"check\").")
+  }
+  by_group <- NULL
+  if (any(!is.na(age_table$Predicted))) {
+    by_group <- aggregate(Predicted ~ Group, data = age_table,
+                          FUN = function(x) c(mean = round(mean(x), 1), min = min(x), max = max(x)))
+    by_group <- do.call(data.frame, by_group)
+    colnames(by_group) <- c("Group", "Mean", "Min", "Max")
+  }
+}
+```
+
+`r age_text`
+
+```{r}
+if (!is.null(by_group)) knitr::kable(by_group, format = "html", caption = "Predicted age by group")
+```
+
+`r age_summary`
+
+```{r}
+if (!is.null(age_table)) knitr::kable(age_table, format = "html", caption = "Predicted age per sample")
+```
+
 ### Filtering:
 
 
