@@ -6,7 +6,7 @@
 \usage{
 ageprediction(
   object,
-  clock_name = "Horvath",
+  clock_name = "Garma",
   predict_age = TRUE,
   beta_source = object
 )
@@ -15,7 +15,12 @@ ageprediction(
 \item{object}{MethylSet (or other minfi object) whose \code{colData()} receives the
 predicted age.}
 
-\item{clock_name}{Name of the age clock used to predict age. Default=Horvath (horvath 2013). Currently "Hannum", "Levine", "BNN", "skinHorvath", "PedBE", "Wu", "TL", "BLUP", "EN" are available.}
+\item{clock_name}{Name of one methylclock clock that estimates an age, see
+\code{methylclock::clock_list()}: chronological, phenotypic and causal clocks
+(age in years, e.g. "Garma", "Horvath", "AltumAge", "skinHorvath",
+"PedBE", "Levine") or gestational clocks (age in weeks, e.g. "Knight",
+"Bohlin"). Default "Garma", the only age clock built for 450K, EPIC v1 and
+EPICv2 (trained on whole blood). \code{NULL} skips the prediction.}
 
 \item{predict_age}{Logical value, whether to predict age or not. Default=TRUE}
 
@@ -23,20 +28,28 @@ predicted age.}
 (default: \code{object}). Must contain all samples of \code{object}.}
 }
 \value{
-\code{object} with the predicted age in \code{colData()$predictedAge}. A clock
-that cannot be estimated for the data (e.g. too many of its CpGs missing)
-gives \code{NA}, with a warning.
+\code{object} with the predicted age in \code{colData()$predictedAge} and, in
+\code{metadata()$age_prediction}, the clock, its tissue, the unit and a note
+for the report. A clock that cannot be estimated for the data (e.g. too
+many of its CpGs missing) gives \code{NA}, with a warning. A clock trained on
+one tissue gives a warning that names alternatives.
 }
 \description{
-This function predicts biological age from DNA methylation data.
+This function predicts age from DNA methylation data with a clock of the
+methylclock package.
 }
 \details{
+Predicted age is a quality-control variable: it helps to spot sample
+mix-ups and differences between groups. It is not an analysis result.
+
 Clocks need all their CpGs. Probe filtering in \code{\link[=prep]{prep()}} (SNPs, cross-reactive
 probes, sex chromosomes) removes some of them, which biases the prediction,
 so pass the normalized data from before the filtering as \code{beta_source}. The
-pipeline does this.
+pipeline does this. EPICv2 probe names are reduced to their CpG name
+(\code{cg00000029_TC21} to \code{cg00000029}); replicate probes of the same CpG are
+averaged.
 }
 \examples{
 data("mSet_normalized")
-ageprediction(mSet_normalized,clock_name='Horvath')
+ageprediction(mSet_normalized,clock_name='Garma')
 }

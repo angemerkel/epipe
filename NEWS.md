@@ -4,8 +4,11 @@
 
 * `library(epipe)` no longer writes files into the working directory. To set up a new analysis folder, run `epipe::init_project()` once: it copies `_targets.R` and `config.R` there and keeps either of them that already exist, unless `overwrite = TRUE` (#4).
 
+* epipe now requires Bioconductor 3.24 and methylclock 2.0 or later. In the bundled EPICv2 example, the newer versions of minfi, limma, DMRcate and the other Bioconductor packages give identical beta values, DMPs and DMRs; only the predicted age changes, because of the new default clock (see "New features"). To install with pak on R 4.6, first run `Sys.setenv(R_BIOC_VERSION = "3.24")`: otherwise pak installs Bioconductor 3.23 packages, which do not include methylclock 2.0 (#28).
+
 ## Bug fixes
 
+* With Bioconductor 3.24, the pipeline stopped at the `filtered` step with "unused argument (keep.rownames = 'rn')": newer S4Vectors and data.table versions no longer convert a Bioconductor `DataFrame` this way. Fixed there and in `DMPextr()`, which also no longer warns "arguments in '...' ignored" (#28).
 * **Changes DMP results.** `diff_meanMeth`, the difference in mean methylation between the groups of a contrast, was computed for other probes than the rows it was reported in. As a result, the `mDiffDMP` filter dropped about half of the significant DMPs at random, and the split of DMP genes into `hyper_pathway.csv` and `hypo_pathway.csv` was random. Each probe now gets its own difference. In the bundled EPICv2 example, the Control-Treated contrast now has 211,144 DMPs instead of 113,193. The `rn` column of the DMP tables now holds each probe's row in the beta matrix instead of its rank. DMRs are not affected (#13).
 * **Changes DMP and DMR results.** Cross-reactive probes (probes that also bind elsewhere in the genome) are now removed before the analysis, as intended. `prep()` computed the list but discarded the result, so these probes stayed in the beta values, DMPs, DMRs and pathway results of every array type. For 450K and EPIC v1 these are the published cross-reactive lists of the `maxprobes` package. For EPICv2, epipe's bundled exclusion list is used; it is mostly SNP and other mapping masks rather than cross-reactive probes only, and will be replaced (#21). In the bundled EPICv2 example, 76,607 probes are now removed by this step; the Control-Treated contrast has 196,625 DMPs instead of 211,144 and 3,565 DMRs instead of 3,878 (Control-Untreat: 153,671 instead of 164,804 DMPs, 3,978 instead of 4,313 DMRs). The QC report's "Cross-reactive probes" count now gives only the probes removed by this filter; before, it gave all probes removed during probe filtering, including the SNP and sex-chromosome probes, which the "Total" therefore counted twice (#17).
 * Predicted age (`predictedAge`) is now computed from the normalized data before probe filtering. Methylation clocks need all their CpGs, and the probe filters remove some of them: with cross-reactive probes now removed, 27 of the Horvath clock's 353 CpGs would be missing, which raised the predicted ages of the bundled example by about 10 years. `ageprediction()` has a new argument `beta_source` for the data to predict from (#17).
@@ -26,9 +29,15 @@
 * All plots are now saved at the same size: ggplot2 plots (DMP plots, PCA biplots, `enrichplot_static_*` pathway plots) are saved at 100 dpi like the other plots, so they are 480 × 620 px instead of 1440 × 1860 px. The plots look the same at a lower resolution, and the HTML reports are smaller (#11).
 * When a plot folder cannot be created or is not writable, the pipeline now stops with an error that names the folder, instead of a graphics device error. A failed base graphics plot no longer leaves its PNG file open (#11).
 
+## New features
+
+* Age prediction uses methylclock 2.0. The clock is chosen with `age_clock` in `config.R`: any methylclock clock that estimates an age, in years (e.g. Horvath, AltumAge, skinHorvath, PedBE, Levine) or gestational weeks (e.g. Knight, Bohlin); `NULL` turns age prediction off. The default is now Garma, the only age clock built for 450K, EPIC v1 and EPICv2. Garma was trained on whole blood, and its coefficients are licensed for non-commercial use (CC-BY-NC-ND). For a clock trained on one tissue, `ageprediction()` warns and names clocks for other tissues. `config.R` files without the setting use Garma (#28).
+* EPICv2 replicate probes of the same CpG are averaged before age prediction; methylclock 1.x used only the first of them (#28).
+* The QC report has a new "Age" section: the clock used, its tissue and source, predicted age by group and per sample, and, if the sample sheet has an `Age` column, the difference from the recorded age, with differences above 10 years flagged. Predicted age is a quality-control variable; it enters the DMP model only if listed in `covs` (#28).
+
 ## Development
 
-* The unit tests now run automatically on GitHub for every pull request and every push to `master`, using R 4.6 and Bioconductor 3.23 (the official Bioconductor Docker image).
+* The unit tests now run automatically on GitHub for every pull request and every push to `master`, using R 4.6 and Bioconductor 3.24 (the official Bioconductor Docker image).
 * `.Rbuildignore` is now part of the repository, so builds from a GitHub checkout leave out development files.
 
 # epipe 0.1.0

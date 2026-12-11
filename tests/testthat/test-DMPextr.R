@@ -178,3 +178,17 @@ test_that("a subset of contrasts gets the statistics of the named contrast (#7)"
   expect_equal(res$logFC, expected$logFC)
   expect_equal(res$diff_meanMeth, res$logFC, tolerance = 1e-12)
 })
+
+# Regression test (#28): minfi::getAnnotation() returns an S4Vectors DataFrame;
+# with Bioconductor 3.24, as.data.table() no longer accepted keep.rownames for it.
+test_that("DMPextr() accepts the annotation as an S4Vectors DataFrame", {
+  input <- fake_dmp_input()
+  ann_df <- S4Vectors::DataFrame(input$ann)
+  expect_no_warning(
+    res <- DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas, mDiff = 0,
+                   ann = ann_df, writeOut = FALSE)
+  )
+  ref <- DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas, mDiff = 0,
+                 ann = input$ann, writeOut = FALSE)
+  expect_equal(res, ref)
+})

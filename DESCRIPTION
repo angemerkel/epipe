@@ -16,6 +16,7 @@ Roxygen: list(markdown = TRUE)
 Year: 2023
 Suggests: 
     BiocStyle,
+    minfiData,
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3
@@ -36,7 +37,7 @@ Imports:
     GGally,
     ggpubr,
     karyoploteR,
-    methylclock,
+    methylclock (>= 2.0.0),
     RColorBrewer,
     rstatix,
     S4Vectors,
@@ -84,4 +85,4 @@ biocViews: DNAMethylation, MethylationArray, DifferentialMethylation,
     Preprocessing, QualityControl, Normalization, Software
 Remotes:
     markgene/maxprobes
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

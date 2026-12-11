@@ -14,9 +14,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: bioconductor/bioconductor_docker:RELEASE_3_23
+    container: bioconductor/bioconductor_docker:RELEASE_3_24
     env:
       R_LIBS_USER: /github/home/R/library
+      # pak takes the Bioconductor version from base R, which is 3.23 for R 4.6
+      R_BIOC_VERSION: "3.24"
     steps:
       - uses: actions/checkout@v4
 
@@ -24,8 +26,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /github/home/R/library
-          key: rlib-bioc3.23-${{ hashFiles('DESCRIPTION') }}
-          restore-keys: rlib-bioc3.23-
+          key: rlib-bioc3.24-${{ hashFiles('DESCRIPTION') }}
+          restore-keys: rlib-bioc3.24-
 
       - name: Install dependencies
         run: |

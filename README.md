@@ -8,7 +8,7 @@ Based on the `targets` toolkit, EPIPE ensures efficient and reproducible executi
 
 epipe was developed at the Josep Carreras Leukaemia Research Institute ([ijcBIT/epipe](https://github.com/ijcBIT/epipe)). The project was initiated by Angelika Merkel: Izar de Villasante built the pipeline based on her R script for DNA methylation analysis and designed its architecture with `targets`, while she supervised the scientific content. Marina Lladó Vilardell completed the documentation and extended features under her guidance. The original package no longer installs on current R and Bioconductor. This fork, maintained by Angelika Merkel, updates it so that it installs, runs and produces correct results, and adds tests.
 
-**Status:** version 0.1.0. The package installs into an empty R library with one command, and the bundled EPICv2 example runs end to end. Tested with R 4.6.1, Bioconductor 3.23 and Ubuntu 24.04. [NEWS.md](NEWS.md) lists all changes, and open problems are tracked as [issues](https://github.com/angemerkel/epipe/issues).
+**Status:** version 0.1.0. The package installs into an empty R library with one command, and the bundled EPICv2 example runs end to end. Tested with R 4.6.2, Bioconductor 3.24 and Ubuntu 24.04. [NEWS.md](NEWS.md) lists all changes, and open problems are tracked as [issues](https://github.com/angemerkel/epipe/issues).
 
 ## Installation
 
@@ -16,8 +16,11 @@ Install epipe and all its dependencies (CRAN, Bioconductor and GitHub) with [pak
 
 ``` r
 install.packages("pak")
+Sys.setenv(R_BIOC_VERSION = "3.24")
 pak::pak("angemerkel/epipe")
 ```
+
+epipe needs Bioconductor 3.24, but on R 4.6 pak installs Bioconductor 3.23 packages unless `R_BIOC_VERSION` is set.
 
 Requirements:
 
