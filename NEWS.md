@@ -4,7 +4,7 @@
 
 * `library(epipe)` no longer writes files into the working directory. To set up a new analysis folder, run `epipe::init_project()` once: it copies `_targets.R` and `config.R` there and keeps either of them that already exist, unless `overwrite = TRUE` (#4).
 
-* epipe now requires Bioconductor 3.24 and methylclock 2.0 or later. In the bundled EPICv2 example, the newer versions of minfi, limma, DMRcate and the other Bioconductor packages give identical beta values, DMPs and DMRs; only the predicted age changes, because of the new default clock (see "New features") (#28).
+* epipe now requires Bioconductor 3.24 and methylclock 2.0 or later. In the bundled EPICv2 example, the newer versions of minfi, limma, DMRcate and the other Bioconductor packages give identical beta values, DMPs and DMRs; only the predicted age changes, because of the new default clock (see "New features"). To install with pak on R 4.6, first run `Sys.setenv(R_BIOC_VERSION = "3.24")`: otherwise pak installs Bioconductor 3.23 packages, which do not include methylclock 2.0 (#28).
 
 ## Bug fixes
 
