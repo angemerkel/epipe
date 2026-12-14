@@ -4,7 +4,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 ## Project
 
-`epipe` is an R package that runs a DNA-methylation analysis pipeline for Illumina arrays (450K, EPIC, EPICv2): IDATs → QC, filtering and normalization → differentially methylated positions (limma) and regions (DMRcate) → pathway enrichment → Quarto HTML reports. The pipeline is orchestrated with `targets`/`tarchetypes`, so every step is cached and only steps whose inputs changed are rebuilt.
+`epipe` is an R package that runs a DNA-methylation analysis pipeline for Illumina arrays (450K, EPICv1, EPICv2): IDATs → QC, filtering and normalization → differentially methylated positions (limma) and regions (DMRcate) → pathway enrichment → Quarto HTML reports. The pipeline is orchestrated with `targets`/`tarchetypes`, so every step is cached and only steps whose inputs changed are rebuilt.
 
 This repository is a fork of [ijcBIT/epipe](https://github.com/ijcBIT/epipe) that modernizes the package: it must install and run on current R/Bioconductor, produce correct outputs, and be covered by tests. Backward compatibility with the original behaviour is not required.
 
