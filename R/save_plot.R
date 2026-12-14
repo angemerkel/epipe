@@ -3,7 +3,8 @@
 #' This function saves a plot to a file in PNG format, at 100 dpi for both
 #' plot types, so that `width` and `height` give the size in pixels.
 #'
-#' @param object A plot object (base R plot or ggplot2 plot).
+#' @param object A plot object (base R plot or ggplot2 plot), or a function
+#'   without arguments that draws the plot.
 #' @param filename Name of the file to save the plot. `.png` is appended unless
 #'   the name already ends with it. An existing file with that name is
 #'   overwritten.
@@ -51,7 +52,7 @@ save_plot <- function(object, filename, width = 480, height = 620, path = "./") 
     )
     device <- grDevices::dev.cur()
     on.exit(grDevices::dev.off(device), add = TRUE)
-    print(object)
+    if (is.function(object)) object() else print(object)
   }
 
   return(object)

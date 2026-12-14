@@ -61,6 +61,9 @@ age_clock <- "Garma"
 
 ### Color palettes:
 
+# One colour per group, in alphabetical order of the groups. For the DMR plots,
+# the colours can also be named by group, e.g. c(Control="#1B9E77", Treated="#7570B3")
+
 pal_discrete =  c("#1B9E77","#7570B3","#D95F02", "#E7298A", "#66A61E", "#E6AB02", "#A6761D", "#666666","#FF0010")
 
 
@@ -117,6 +120,10 @@ p.valueDMP = 0.05
 min.cpgDMR = 3
 fdrDMR = 0.01
 mdiffDMR = 0.05
+
+# Number of top DMRs to plot per contrast (0: no plots). Groups are coloured with
+# pal_discrete. The plots need an internet connection (genes from Ensembl).
+n_dmr_plots = 10
 
 
 
