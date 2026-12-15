@@ -26,11 +26,12 @@ tar_option_set(
 source("config.R")
 if (!exists("age_clock")) age_clock <- "Garma" # config.R files from before epipe 0.2.0
 if (!exists("n_dmr_plots")) n_dmr_plots <- 10
+if (!exists("dmp_pvalue")) dmp_pvalue <- "adjusted"
 
 
 # Some preprocessing of the variables of the config.R file:
 data_names <- c(names(data_paths))
-values <- data.table(cbind(data_names,data_paths,arraytype,project_name,mDiffDMP,adjp.valueDMP,p.valueDMP,fdrDMR,mdiffDMR,min.cpgDMR))
+values <- data.table(cbind(data_names,data_paths,arraytype,project_name,mDiffDMP,adjp.valueDMP,p.valueDMP,dmp_pvalue,fdrDMR,mdiffDMR,min.cpgDMR))
 values$mDiffDMP=as.numeric(values$mDiffDMP)
 values$p.valueDMP=as.numeric(values$p.valueDMP)
 values$adjp.valueDMP=as.numeric(values$adjp.valueDMP)
@@ -236,7 +237,7 @@ targets <- tarchetypes::tar_map(
 
 
   # Filter DMPS
-  tar_target(dmps_f , epipe::filter_dmps(dmps, adj.p.value=adjp.valueDMP,p.value = p.valueDMP, mDiff = mDiffDMP)),
+  tar_target(dmps_f , epipe::filter_dmps(dmps, adj.p.value=adjp.valueDMP,p.value = p.valueDMP, mDiff = mDiffDMP, p.type = dmp_pvalue)),
   tar_target(save_dmps_f,
              write.table(dmps_f,
                          file.path(

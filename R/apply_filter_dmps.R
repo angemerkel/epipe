@@ -55,38 +55,47 @@ apply_filter_dmps <- function(dmps, dev = "png", p.value = seq(0.00, 0.1, .01),
 
 #' Filter Differentially Methylated Positions (DMPs)
 #'
-#' This function filters DMPs based on adjusted p-value, p-value, and mean methylation difference thresholds.
+#' Keeps the DMPs that pass a p-value threshold and a minimum difference in mean
+#' methylation. By default the adjusted p-value is used, for every contrast: a
+#' contrast without a probe below the threshold has no DMPs. The raw p-value is
+#' used only if asked for with `p.type = "raw"`. It isn't corrected for the number
+#' of probes tested, so most of the probes it returns can be false positives.
 #'
 #' @param dmps Data table containing DMPs.
 #' @param adj.p.value Threshold for the adjusted p-value (default: 0.05).
-#' @param p.value Threshold for the raw p-value (default: 0.01).
+#' @param p.value Threshold for the raw p-value (default: 0.01). Used only with
+#'   `p.type = "raw"`.
 #' @param mDiff Threshold for the absolute mean methylation difference (default: 0.3).
-#' @param s Logical indicating whether to include summary statistics.
+#' @param s Logical indicating whether to return summary statistics instead of
+#'   the DMPs.
+#' @param p.type Which p-value to filter by: "adjusted" (default) or "raw".
 #'
 #' @import data.table
 #' @return A data table of filtered DMPs
 #' @export
-filter_dmps <- function(dmps, adj.p.value=0.05,p.value = 0.01, mDiff = 0.3, s = F) {
+filter_dmps <- function(dmps, adj.p.value=0.05,p.value = 0.01, mDiff = 0.3, s = F,
+                        p.type = c("adjusted", "raw")) {
 
+  p.type <- match.arg(p.type)
   dmps <- data.table::as.data.table(dmps)
 
-  if (nrow(dmps[dmps$adj.P.Val < 0.05, ]) != 0){
-    dmps_f <- dmps[dmps$adj.P.Val <= adj.p.value &
-                     abs(dmps$diff_meanMeth) >= mDiff, ]
-  }else{
-    dmps_f <- dmps[dmps$P.value <= p.value &
-                     abs(dmps$diff_meanMeth) >= mDiff, ]
-  }
-
-
-  dmps_s <- summary_dmps(dmps_f)
-  if(nrow(dmps_f)==0)warning("no DMPs detected with p.value = ",p.value," & mDiff = ",mDiff)
-  if (s == T) {
-    out <- dmps_s #[, .SD, .SDcols = c("Hypo", "Hyper", "Contrast")]
+  if (p.type == "adjusted") {
+    passes <- dmps$adj.P.Val <= adj.p.value
+    threshold <- paste("adjusted p-value <=", adj.p.value)
   } else {
-    out <- dmps_f
+    passes <- dmps$P.Value <= p.value
+    threshold <- paste("raw p-value <=", p.value)
   }
-  return(out)
+  dmps_f <- dmps[passes & abs(dmps$diff_meanMeth) >= mDiff, ]
+
+  no_dmps <- setdiff(unique(dmps$Contrast), dmps_f$Contrast)
+  if (length(no_dmps) > 0) {
+    message("No DMPs with ", threshold, " and mDiff >= ", mDiff, " for: ",
+            paste(no_dmps, collapse = ", "))
+  }
+
+  if (s == T) return(summary_dmps(dmps_f))
+  return(dmps_f)
 }
 
 #' Summarize Differentially Methylated Positions (DMPs)
