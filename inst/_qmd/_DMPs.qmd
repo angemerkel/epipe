@@ -65,19 +65,23 @@ eval(
      )
    )
 
-if (!is.null(nrow(dmps_f[dmps_f$adj.P.Val < 0.05, ]))){
-    treshold<-'adjusted.p.value'
-    value_filter<-adjpvalueDMP
-} else{
-  treshold<-'p.value'
+if (isTRUE(values_row$dmp_pvalue == "raw")){
+  treshold<-'raw p-value'
   value_filter<-pvalueDMPs
+  raw_note<-'**Filtered by the raw p-value** (`dmp_pvalue = "raw"` in `config.R`): it is not corrected for the number of probes tested, so many of these DMPs can be false positives. Use them for exploration only.'
+} else{
+  treshold<-'adjusted p-value'
+  value_filter<-adjpvalueDMP
+  raw_note<-NULL
 }
 ```
 
 
 - Minimum mean methylation difference between groups: mdiff > `r mdiffDMPs`
 
-- Significantly different when: `r treshold` < `r value_filter`
+- Significantly different when: `r treshold` <= `r value_filter`
+
+`r raw_note`
 
 
 ### DMPs summary

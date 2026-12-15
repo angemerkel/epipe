@@ -4,22 +4,37 @@
 \alias{filter_dmps}
 \title{Filter Differentially Methylated Positions (DMPs)}
 \usage{
-filter_dmps(dmps, adj.p.value = 0.05, p.value = 0.01, mDiff = 0.3, s = F)
+filter_dmps(
+  dmps,
+  adj.p.value = 0.05,
+  p.value = 0.01,
+  mDiff = 0.3,
+  s = F,
+  p.type = c("adjusted", "raw")
+)
 }
 \arguments{
 \item{dmps}{Data table containing DMPs.}
 
 \item{adj.p.value}{Threshold for the adjusted p-value (default: 0.05).}
 
-\item{p.value}{Threshold for the raw p-value (default: 0.01).}
+\item{p.value}{Threshold for the raw p-value (default: 0.01). Used only with
+\code{p.type = "raw"}.}
 
 \item{mDiff}{Threshold for the absolute mean methylation difference (default: 0.3).}
 
-\item{s}{Logical indicating whether to include summary statistics.}
+\item{s}{Logical indicating whether to return summary statistics instead of
+the DMPs.}
+
+\item{p.type}{Which p-value to filter by: "adjusted" (default) or "raw".}
 }
 \value{
 A data table of filtered DMPs
 }
 \description{
-This function filters DMPs based on adjusted p-value, p-value, and mean methylation difference thresholds.
+Keeps the DMPs that pass a p-value threshold and a minimum difference in mean
+methylation. By default the adjusted p-value is used, for every contrast: a
+contrast without a probe below the threshold has no DMPs. The raw p-value is
+used only if asked for with \code{p.type = "raw"}. It isn't corrected for the number
+of probes tested, so most of the probes it returns can be false positives.
 }

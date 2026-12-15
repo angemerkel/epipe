@@ -114,6 +114,10 @@ covs=NULL
 # Parameters for DMP:
 mDiffDMP = 0.01
 adjp.valueDMP =0.05
+# P-value to filter by: "adjusted" (adjp.valueDMP) or "raw" (p.valueDMP). The raw
+# p-value isn't corrected for the number of probes tested: expect many false
+# positives. Use it for exploration only; the report says when it was used.
+dmp_pvalue = "adjusted"
 p.valueDMP = 0.05
 
 # Parameters for DMR:
