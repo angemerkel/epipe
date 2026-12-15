@@ -34,86 +34,69 @@
 find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.05, min.cpg = 5,pal = NULL,output_dir='./',arraytype){
 
   array <- array_info(arraytype)
-  m_values <- minfi::logit2(beta_values)
+  contrast_names <- colnames(model$contrasts)
 
-  # Contrast matrix
-  contrast_matrix <- model$contrasts
+  # Step 1: prepare the CpGs, once for all contrasts (slow).
+  # cpg.annotate() looks up the positions and, for EPICv2, remaps
+  # cross-hybridising probes and averages the probes of the same CpG. Its result
+  # has two parts:
+  #   cpgs@betas   the prepared beta values (CpGs x samples)
+  #   cpgs@ranges  the position of each CpG and its statistics for one contrast,
+  #                here the first
+  cpgs <- cpg.annotate(
+    datatype = "array",
+    object = minfi::logit2(beta_values),
+    what = "M",
+    arraytype = array$dmrcate,
+    epicv2Filter = "mean", # only used for EPICv2
+    analysis.type = "differential",
+    design = model$design,
+    contrasts = TRUE,
+    cont.matrix = model$contrasts,
+    coef = contrast_names[1],
+    fdr = fdr)
 
-  final_dmr_table<-data.table::data.table()
-
-  # Find DMRs for each contrast
-  for (contrast in colnames(contrast_matrix)) {
-
-    if (array$name == "EPICv2"){
-      my_annotation <- cpg.annotate(
-        datatype = 'array',
-        object = m_values,
-        what = 'M',
-        analysis.type = "differential",
-        arraytype = "EPICv2",
-        design = model$design,
-        contrasts = TRUE,
-        cont.matrix = contrast_matrix,
-        epicv2Filter = "mean",fdr=fdr,
-        coef = contrast)
-    } else{
-      my_annotation <- cpg.annotate(
-        datatype = 'array',
-        object = m_values,
-        what = 'M',
-        analysis.type = "differential",
-        arraytype = array$dmrcate,
-        design = model$design,
-        contrasts = TRUE,
-        cont.matrix = contrast_matrix,
-        fdr=fdr,
-        coef = contrast)
-
-    }
-
-
-    message(paste('contrast:',contrast))
-
-    element_metadata <- my_annotation@ranges@elementMetadata
-
-    if (any(element_metadata$is.sig == TRUE)) { # if there are TRUEs (significant CPG positions)
-      dmrcoutput<-dmrcate(my_annotation,
-                          lambda = 1000,
-                          # pcutoff = p.value,
-                          betacutoff = bcutoff,
-                          min.cpgs = min.cpg,
-                          C = 2)
-
-
-      # Check if there are DMRs before extracting ranges
-      if (length(dmrcoutput@coord) == 0) {
-        dmr_dt <- data.table::data.table(
-          seqnames = character(), start = numeric(), end = numeric(), width = numeric(),
-          strand = character(), no.cpgs = integer(), min_smoothed_fdr = numeric(),
-          Stouffer = numeric(), HMFDR = numeric(), Fisher = numeric(), maxdiff = numeric(),
-          meandiff = numeric(), overlapping.genes = character(), Contrast = character()) # EMPTY DT
-
-      } else{
-        results.ranges<-extractRanges(dmrcoutput,genome=array$genome)
-
-        dmr_dt<-data.table::data.table(as.data.frame(results.ranges))
-        dmr_dt<-dmr_dt[,Contrast:=contrast]
-      }
-
-
-    }
-
-    else{
-      dmr_dt <- data.table::data.table(
-        seqnames = character(), start = numeric(), end = numeric(), width = numeric(),
-        strand = character(), no.cpgs = integer(), min_smoothed_fdr = numeric(),
-        Stouffer = numeric(), HMFDR = numeric(), Fisher = numeric(), maxdiff = numeric(),
-        meandiff = numeric(), overlapping.genes = character(), Contrast = character()) # EMPTY DT
-    }
-
-    final_dmr_table<-rbind(final_dmr_table,dmr_dt,fill=TRUE)
-
+  # Step 2: fit the models for the other contrasts, with the same limma steps as
+  # cpg.annotate(): M-values for the tests, beta values for the differences
+  if (length(contrast_names) > 1) {
+    fit_m <- limma::lmFit(minfi::logit2(cpgs@betas), model$design)
+    fit_m <- limma::eBayes(limma::contrasts.fit(fit_m, model$contrasts))
+    fit_beta <- limma::lmFit(cpgs@betas, model$design)
+    fit_beta <- limma::contrasts.fit(fit_beta, model$contrasts)
   }
 
-  return(final_dmr_table)
+  dmr_tables <- list()
+  for (contrast in contrast_names) {
+    message("contrast: ", contrast)
+
+    # Step 3: put the statistics of this contrast into cpgs. The first contrast
+    # already has them, from step 1, so with a single contrast this is skipped.
+    if (contrast != contrast_names[1]) {
+      p <- unname(fit_m$p.value[, contrast])
+      adj_p <- stats::p.adjust(p, method = "BH")
+      cpgs@ranges$stat <- unname(fit_m$t[, contrast])
+      cpgs@ranges$diff <- unname(fit_beta$coefficients[, contrast])
+      cpgs@ranges$rawpval <- p
+      cpgs@ranges$ind.fdr <- adj_p
+      cpgs@ranges$is.sig <- adj_p < fdr
+    }
+
+    # Step 4: join neighbouring significant CpGs into DMRs and add the genes.
+    # A contrast without significant CpGs or without DMRs adds no rows.
+    if (!any(cpgs@ranges$is.sig, na.rm = TRUE)) next
+    dmrs <- dmrcate(cpgs, lambda = 1000, C = 2, betacutoff = bcutoff, min.cpgs = min.cpg)
+    if (length(dmrs@coord) == 0) next
+    dmr_ranges <- extractRanges(dmrs, genome = array$genome)
+    dmr_tables[[contrast]] <- data.table::data.table(as.data.frame(dmr_ranges), Contrast = contrast)
+  }
+
+  # No DMRs in any contrast: an empty table with the usual columns
+  if (length(dmr_tables) == 0) {
+    return(data.table::data.table(
+      seqnames = character(), start = numeric(), end = numeric(), width = numeric(),
+      strand = character(), no.cpgs = integer(), min_smoothed_fdr = numeric(),
+      Stouffer = numeric(), HMFDR = numeric(), Fisher = numeric(), maxdiff = numeric(),
+      meandiff = numeric(), overlapping.genes = character(), Contrast = character()))
+  }
+  data.table::rbindlist(dmr_tables)
 }
