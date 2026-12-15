@@ -43,6 +43,7 @@
 * Age prediction uses methylclock 2.0. The clock is chosen with `age_clock` in `config.R`: any methylclock clock that estimates an age, in years (e.g. Horvath, AltumAge, skinHorvath, PedBE, Levine) or gestational weeks (e.g. Knight, Bohlin); `NULL` turns age prediction off. The default is now Garma, the only age clock built for 450K, EPIC v1 and EPICv2. Garma was trained on whole blood, and its coefficients are licensed for non-commercial use (CC-BY-NC-ND). For a clock trained on one tissue, `ageprediction()` warns and names clocks for other tissues. `config.R` files without the setting use Garma (#28).
 * EPICv2 replicate probes of the same CpG are averaged before age prediction; methylclock 1.x used only the first of them (#28).
 * The QC report has a new "Age" section: the clock used, its tissue and source, predicted age by group and per sample, and, if the sample sheet has an `Age` column, the difference from the recorded age, with differences above 10 years flagged. Predicted age is a quality-control variable; it enters the DMP model only if listed in `covs` (#28).
+* The DMR step (`find_dmrs()`) is faster when there are several contrasts: the probes are prepared once instead of once per contrast. In the bundled EPICv2 example (three contrasts) it takes 4.7 instead of 10.3 minutes. The DMRs are the same; p-values differ only by rounding. With a single contrast, the time is unchanged (#19).
 
 ## Development
 
