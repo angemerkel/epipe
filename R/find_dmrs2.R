@@ -70,7 +70,7 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
     message("contrast: ", contrast)
 
     # Step 3: put the statistics of this contrast into cpgs. The first contrast
-    # already has them, from step 1. Ergo skip this step if there is onkly one contrast.
+    # already has them, from step 1, so with a single contrast this is skipped.
     if (contrast != contrast_names[1]) {
       p <- unname(fit_m$p.value[, contrast])
       adj_p <- stats::p.adjust(p, method = "BH")
