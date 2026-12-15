@@ -83,6 +83,56 @@ if (nrow(dmrs_f)>0){
 
 
 
+### Top DMRs
+
+```{r}
+eval(
+   substitute(
+     dmrplots <- tar_read(dmrplots_n),
+     env = list(dmrplots_n=paste0("dmrplots_",values_row$data_names))
+     )
+   )
+eval(
+   substitute(
+     contrasts <- unique(tar_read(sumaries_n)$Contrast),
+     env = list(sumaries_n=paste0("sumaries_",values_row$data_names))
+     )
+   )
+
+if (is.null(dmrplots)) {
+  markdown_text <- "The DMR plots could not be drawn. `targets::tar_meta(fields = error, complete_only = TRUE)` shows the cause; a common one is a missing internet connection (the genes come from Ensembl). Run the pipeline again to retry."
+} else if (nrow(dmrplots) == 0 && nrow(dmrs_f) > 0) {
+  markdown_text <- "DMR plots are switched off (`n_dmr_plots` in `config.R`)."
+} else {
+  markdown_text <- paste(
+    "The plots show the top filtered DMRs of each contrast, ranked by FDR (`min_smoothed_fdr`) and then by the size of the methylation difference.",
+    "From top to bottom: genes, CpGs on the array, DMRs of the contrast (labelled with their rank), beta values per sample (black: 0, cyan: 1; left out for more than 40 samples) and mean beta value per group.",
+    "All groups are shown, also those that are not part of the contrast.")
+  for (contrast in contrasts) {
+    markdown_text <- c(markdown_text, paste("####", contrast))
+    top <- dmrplots[dmrplots$Contrast == contrast, ]
+    if (nrow(top) == 0) markdown_text <- c(markdown_text, "No DMRs.")
+    for (i in seq_len(nrow(top))) {
+      genes <- top$overlapping.genes[i]
+      caption <- paste0(
+        "DMR ", top$rank[i], ": ", top$seqnames[i], ":", top$start[i], "-", top$end[i],
+        ", ", top$no.cpgs[i], " CpGs, mean difference ", round(top$meandiff[i], 3),
+        if (!is.na(genes) && nzchar(genes)) paste0(", genes: ", genes))
+      markdown_text <- c(markdown_text, if (is.na(top$file[i])) {
+        paste0(caption, " (plot could not be drawn)")
+      } else {
+        paste0("![", caption, "](", img(top$file[i]), ")")
+      })
+    }
+  }
+}
+```
+
+
+`r paste(markdown_text, collapse = "\n\n")`
+
+
+
 ### DMR genes and functional annotation (pathway enrichment) 
 
 To better understand the underlying biological implication of the identified DMRs, we perform functional enrichment analysis for genes overlapping these DMRs (DMR genes) to identify biological functions or pathways that they may be associated with.  Epipe implements the gprofiler2 R-package  to perform the analysis and test the following sets/databases (FDR <0.05): 

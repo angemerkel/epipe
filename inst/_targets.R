@@ -25,6 +25,7 @@ tar_option_set(
 # Source config.R file
 source("config.R")
 if (!exists("age_clock")) age_clock <- "Garma" # config.R files from before epipe 0.2.0
+if (!exists("n_dmr_plots")) n_dmr_plots <- 10
 
 
 # Some preprocessing of the variables of the config.R file:
@@ -280,6 +281,15 @@ targets <- tarchetypes::tar_map(
              writexl::write_xlsx(
                dmrs, paste0(custom_paths$dmrs_folder,data_names,"_dmrs.xlsx"))),
 
+  # Plot the top DMRs. If this step fails (e.g. no internet connection), the
+  # reports are still made and the next run tries again (error = "null").
+  tar_target(dmrplots, epipe::plot_dmrs(dmrs_f, clean_age, group_var = group_var,
+                                        arraytype = arraytype, pal = pal_discrete,
+                                        n = n_dmr_plots,
+                                        path = paste0(custom_paths$results_folder, data_names, "/plots/dmrs/"),
+                                        name = data_names),
+             error = "null"),
+
   # Summarize Dmrs and dmps
   tar_target(sumaries,epipe::summarize(dmrs = dmrs_f, dmps = dmps_f,
                                        contrasts = colnames(model$contrasts),
@@ -318,7 +328,8 @@ targets <- tarchetypes::tar_map(
   # Get parameters to render html reports
   tar_target(ep,tibble::tibble(report_parameters,
                                values_row=jsonlite::toJSON(valss),
-                               paths=jsonlite::toJSON(custom_paths),
+                               # the checksum renders the reports again when a DMR plot changes
+                               paths=jsonlite::toJSON(c(custom_paths, dmrplots_md5 = rlang::hash(dmrplots$md5))),
                                output_file = file.path(custom_paths$report_folder,paste0(report_parameters$report_name,".html"))
 
   )),
