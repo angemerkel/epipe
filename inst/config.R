@@ -41,8 +41,15 @@ norm_function <-'noob'
 ## Filters:
 remove_sex <- TRUE
 sex_prediction<-TRUE
-#crossreactive=TRUE
-#snps=TRUE
+# Probes with a SNP at or next to the CpG are removed, because they measure the
+# genotype as well as methylation. A SNP counts if its minor allele frequency is above
+# snp_maf (0 to 0.05; a higher value keeps more probes) and it lies at most snp_dist bp
+# from the CpG (0 to 10). Cross-reactive probes are always removed. See ?epipe::prep.
+snp_maf <- 0.01
+snp_dist <- 2
+# TRUE: also use the common SNPs of dbSNP. The default SNP data are nearly complete above
+# 5%, but miss many SNPs between 1% and 5%, mostly on EPIC v1.
+snp_dbsnp <- FALSE
 
 
 ## Age prediction (a quality-control variable, shown in the QC report):

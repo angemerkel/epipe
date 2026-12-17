@@ -270,46 +270,13 @@ if (length(bad_samples) == 0) {
 
 - All probes with low detection p-value were removed previously.
 
-Additionally,probes with confounfing factors are filtered out. Sex chromosomes, known SNPs, and cross-reactive probes are removed from the analysis by default. 
+```{r probe_filters_analyst}
+#| results: asis
+#| echo: false
 
-```{r}
-bad_probes <- metadata(filtered)$bad_probes
-#
-#clean <- tar_read(clean_ex_EPICv2)
-
-if('removed_sex' %in% attributes(metadata(clean))$names){
-  removed_probes_sex<-metadata(clean)$removed_sex
-}else{removed_probes_sex<-NULL}
-
-if('removed_xreactive' %in% attributes(metadata(clean))$names){
-  removed_probes_cr<-metadata(clean)$removed_xreactive
-}else{removed_probes_cr<-NULL}
-
-if('removed_Snps' %in% attributes(metadata(clean))$names){
-  removed_probes_Snps<-metadata(clean)$removed_Snps
-}else{removed_probes_Snps<-NULL}
-
+# The same section in both QC reports
+cat(knitr::knit_child(system.file("_qmd/_probe_filters.qmd", package = "epipe"), quiet = TRUE), sep = "\n")
 ```
-
-
-#### Summary of removed probes: 
-```{r, datatable=TRUE}
-# Sample data (replace this with your actual data)
-removed_probes <- list(
-  'Bad probes' = length(bad_probes),
-  'Probes in sex chromosomes'= length(removed_probes_sex),
-  'Probes with SNPs at CpGs' = length(removed_probes_Snps),
-  'Cross-reactive probes' =length(removed_probes_cr),
-  'Total'=(sum(length(bad_samples)+length(bad_probes)+length(removed_probes_sex)+length(removed_probes_Snps)+length(removed_probes_cr)))
- 
-)
-
-# Convert the list to a data frame
-removed_probes_df <- data.frame(Count = unlist(removed_probes))
-
-knitr::kable(removed_probes_df,format = "html")
-```
-
 
 ```{r cell_types_analyst}
 #| results: asis

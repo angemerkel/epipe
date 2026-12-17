@@ -27,6 +27,7 @@ Requirements:
 - R >= 4.6
 - the [Quarto CLI](https://quarto.org/docs/get-started/) on your `PATH`, for the HTML reports
 - on Linux, some system libraries for packages built from source. On Ubuntu 24.04 these were needed: `sudo apt install libglpk-dev libgit2-dev libgsl-dev libnlopt-dev cmake libcairo2-dev`
+- an internet connection for the first run, which downloads reference data from Bioconductor
 
 Installing into an empty library takes about 20–25 minutes.
 

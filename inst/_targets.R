@@ -27,11 +27,17 @@ source("config.R")
 if (!exists("age_clock")) age_clock <- "Garma" # config.R files from before epipe 0.2.0
 if (!exists("n_dmr_plots")) n_dmr_plots <- 10
 if (!exists("dmp_pvalue")) dmp_pvalue <- "adjusted"
+if (!exists("snp_maf")) snp_maf <- 0.01
+if (!exists("snp_dist")) snp_dist <- 2
+if (!exists("snp_dbsnp")) snp_dbsnp <- FALSE
 
 
 # Some preprocessing of the variables of the config.R file:
 data_names <- c(names(data_paths))
-values <- data.table(cbind(data_names,data_paths,arraytype,project_name,mDiffDMP,adjp.valueDMP,p.valueDMP,dmp_pvalue,fdrDMR,mdiffDMR,min.cpgDMR))
+values <- data.table(cbind(data_names,data_paths,arraytype,project_name,snp_maf,snp_dist,snp_dbsnp,mDiffDMP,adjp.valueDMP,p.valueDMP,dmp_pvalue,fdrDMR,mdiffDMR,min.cpgDMR))
+values$snp_maf=as.numeric(values$snp_maf)
+values$snp_dist=as.numeric(values$snp_dist)
+values$snp_dbsnp=as.logical(values$snp_dbsnp)
 values$mDiffDMP=as.numeric(values$mDiffDMP)
 values$p.valueDMP=as.numeric(values$p.valueDMP)
 values$adjp.valueDMP=as.numeric(values$adjp.valueDMP)
@@ -110,7 +116,8 @@ targets <- tarchetypes::tar_map(
 
 
   # Preprocessing (probe removal)
-  tar_target(clean, epipe::prep(normalize, remove_sex = remove_sex, arraytype = arraytype,sexplot_folder= custom_paths[["sexplot_folder"]],predict_sex=sex_prediction)),
+  tar_target(clean, epipe::prep(normalize, remove_sex = remove_sex, arraytype = arraytype,sexplot_folder= custom_paths[["sexplot_folder"]],predict_sex=sex_prediction,
+                                snp_maf = snp_maf, snp_dist = snp_dist, use_dbsnp = snp_dbsnp)),
 
 
   # Predict age, from the normalized data before probe filtering
@@ -337,9 +344,11 @@ targets <- tarchetypes::tar_map(
   tar_target(ep,tibble::tibble(report_parameters,
                                values_row=jsonlite::toJSON(valss),
                                # the checksums render the reports again when a DMR plot, or the
-                               # parameters or boxplots of the cell-type and leukocyte estimates change
+                               # parameters or boxplots of the cell-type and leukocyte estimates change,
+                               # or the probe filters
                                paths=jsonlite::toJSON(c(custom_paths,
                                                         dmrplots_md5 = rlang::hash(dmrplots$md5),
+                                                        filters_md5 = rlang::hash(S4Vectors::metadata(clean)$probe_filters),
                                                         estimates_md5 = rlang::hash(list(
                                                           S4Vectors::metadata(clean_all_deconv)[c("cell_types", "leukocyte_fraction")],
                                                           tools::md5sum(c(boxplot, boxplot_leukocytes)))))),

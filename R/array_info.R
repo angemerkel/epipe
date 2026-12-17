@@ -8,6 +8,7 @@ array_table <- data.frame(
   genome     = c("hg19", "hg19", "hg38"),
   dmrcate    = c("450K", "EPICv1", "EPICv2"),
   sesame     = c("HM450", "EPIC", "EPIC"),
+  dbsnp      = c("147", "147", "151"), # newest common SNPs in the annotation package
   stringsAsFactors = FALSE
 )
 
