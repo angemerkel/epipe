@@ -10,7 +10,10 @@ prep(
   sexchr = c("chrX", "chrY"),
   arraytype = NULL,
   sexplot_folder = NULL,
-  predict_sex = TRUE
+  predict_sex = TRUE,
+  snp_maf = 0.01,
+  snp_dist = 2,
+  use_dbsnp = FALSE
 )
 }
 \arguments{
@@ -25,19 +28,70 @@ prep(
 \item{sexplot_folder}{Path to save the sex plot}
 
 \item{predict_sex}{Logical, whether to predict and plot sex. Default is TRUE.}
+
+\item{snp_maf}{Minor allele frequency above which a SNP counts, from 0 to 0.05.
+Default is 0.01 (1\%). A higher value keeps more probes.}
+
+\item{snp_dist}{Largest distance in bp between the SNP and the CpG, from 0 to 10.
+Default is 2. Does not apply to the SNPs added by \code{use_dbsnp}.}
+
+\item{use_dbsnp}{Logical, whether to also remove probes with a dbSNP SNP above
+\code{snp_maf}. Default is FALSE. DMRcate's data are nearly complete for SNPs above 5\%,
+but miss many between 1\% and 5\%, mostly on EPIC v1.}
 }
 \value{
 Preprocessed MethylSet object with predictedSex added in the colData().
-Its \code{metadata()} lists the removed probes: \code{removed_Snps}, \code{removed_xreactive},
-\code{removed_sex} (only if \code{remove_sex = TRUE}), and \code{preprocess} (all of them).
+Its \code{metadata()} lists the removed probes: \code{removed_unmapped}, \code{removed_other},
+\code{removed_Snps}, \code{removed_xreactive}, \code{removed_sex} (only if \code{remove_sex = TRUE}),
+and \code{preprocess} (all of them). \code{probe_filters} records the settings and the
+reference data.
 }
 \description{
-This function performs preprocessing steps on a MethylSet object, such as removing probes with known SNPs,
-removing cross-reactive probes, predicting and plotting sex, and optionally removing sex chromosomes.
+Removes the probes that can't measure methylation reliably, predicts the sex of
+the samples, and optionally removes the sex chromosomes.
+}
+\details{
+The filters are the same for 450K, EPIC v1 and EPICv2. They follow
+\code{\link[DMRcate:rmSNPandCH]{DMRcate::rmSNPandCH()}} and use its reference data, and are applied in this order,
+so that every removed probe is counted once:
+\enumerate{
+\item Probes without a position in the genome.
+\item Probes that don't measure methylation at a cytosine (IDs other than \code{cg} and
+\code{ch}, e.g. \code{rs} genotype and \code{nv} variant probes).
+\item SNP probes: a SNP with a minor allele frequency above \code{snp_maf}, at most
+\code{snp_dist} bp from the CpG. Data: ExperimentHub \code{EH3130} (450K, EPIC v1) and
+\code{EH8568} (EPICv2). With \code{use_dbsnp = TRUE} also the common SNPs of dbSNP at the
+CpG or the single-base extension, from the array's annotation package (dbSNP
+147 for 450K and EPIC v1, 151 for EPICv2).
+\item Cross-reactive probes: the probe sequence also matches another place in the
+genome, with at least 47 bp. Data: ExperimentHub \code{EH3129} (450K, EPIC v1; Chen
+et al. 2013, Pidsley et al. 2016) and the \code{CH_BLAT} column of AnnotationHub
+\code{AH116484} (EPICv2; Peters et al. 2024).
+\item Probes on the sex chromosomes, if \code{remove_sex = TRUE}.
+}
+
+The reference data are downloaded the first time they are needed.
 }
 \examples{
+\dontrun{
 data("mSet_normalized")
-prep(mSet_normalized,remove_sex = TRUE,arraytype='EPICv2',predict_sex = TRUE,sexplot_folder = "./")
+prep(mSet_normalized, arraytype = "EPICv2", sexplot_folder = "./")
+}
 
+}
+\references{
+Chen YA et al. (2013) Discovery of cross-reactive probes and polymorphic CpGs in
+the Illumina Infinium HumanMethylation450 microarray. Epigenetics 8(2):203-209.
 
+Pidsley R et al. (2016) Critical evaluation of the Illumina MethylationEPIC
+BeadChip microarray for whole-genome DNA methylation profiling. Genome Biology
+17:208.
+
+Peters TJ et al. (2024) Characterisation and reproducibility of the
+HumanMethylationEPIC v2.0 BeadChip for DNA methylation profiling. BMC Genomics
+25:251.
+
+Zhou W, Laird PW, Shen H (2017) Comprehensive characterization, annotation and
+innovative use of Infinium DNA methylation BeadChip probes. Nucleic Acids Research
+45(4):e22.
 }

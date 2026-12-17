@@ -1,0 +1,44 @@
+```{r}
+bad_probes <- S4Vectors::metadata(filtered)$bad_probes
+removed <- S4Vectors::metadata(clean)
+filters <- removed$probe_filters
+
+# results cached by an epipe version that didn't record the settings
+filter_table <- NULL
+if (!is.null(filters)) {
+  filter_table <- data.frame(
+    c("SNPs", "SNP data", "Cross-reactive probes", "Cross-reactive data", "Sex chromosomes"),
+    c(paste0("minor allele frequency above ", 100 * filters$snp_maf, "%, at most ",
+             filters$snp_dist, " bp from the CpG"),
+      filters$snp_source, "at least 47 bp match another place in the genome",
+      filters$xreactive_source, if (filters$remove_sex) "removed" else "kept"))
+}
+
+# The filters in the order they are applied: each probe is counted once
+removed_probes <- c(
+  "High detection p-value" = length(bad_probes),
+  "No position in the genome" = length(removed$removed_unmapped),
+  "Not a methylation probe (e.g. rs, nv)" = length(removed$removed_other),
+  "SNP at or next to the CpG" = length(removed$removed_Snps),
+  "Cross-reactive" = length(removed$removed_xreactive),
+  "Sex chromosomes" = length(removed$removed_sex)
+)
+removed_probes <- c(removed_probes, "Total removed" = sum(removed_probes), "Left for the analysis" = nrow(clean))
+```
+
+Probes that can't measure methylation reliably are removed before the analysis. A SNP at or next to the CpG changes the signal, so that the probe measures the genotype as well as methylation. Cross-reactive probes also bind to another place in the genome. Probes on the sex chromosomes are removed by default, because their methylation differs between women and men.
+
+`r if (is.null(filter_table)) "The filter settings were not recorded, because the probes were filtered with an earlier version of epipe." else "The probes were filtered with these settings:"`
+
+```{r}
+if (!is.null(filter_table)) knitr::kable(filter_table, format = "html", col.names = NULL)
+```
+
+
+#### Summary of removed probes: 
+
+```{r, datatable=TRUE}
+knitr::kable(data.frame(Probes = removed_probes), format = "html", format.args = list(big.mark = ","))
+```
+
+

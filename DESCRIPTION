@@ -21,6 +21,7 @@ Suggests:
     withr
 Config/testthat/edition: 3
 Imports: 
+    AnnotationHub,
     Biobase,
     Biostrings,
     ComplexHeatmap,
@@ -28,6 +29,7 @@ Imports:
     crew,
     dplyr,
     DT,
+    ExperimentHub,
     FlowSorted.Blood.EPIC,
     IlluminaHumanMethylationEPICmanifest,
     IlluminaHumanMethylationEPICanno.ilm10b4.hg19,
@@ -56,7 +58,6 @@ Imports:
     gprofiler2,
     limma,
     tidyr,
-    maxprobes,
     minfi,
     shiny,
     PCAtools,
@@ -84,6 +85,4 @@ LazyData: true
 VignetteBuilder: knitr
 biocViews: DNAMethylation, MethylationArray, DifferentialMethylation,
     Preprocessing, QualityControl, Normalization, Software
-Remotes:
-    markgene/maxprobes
 Config/roxygen2/version: 8.1.2
