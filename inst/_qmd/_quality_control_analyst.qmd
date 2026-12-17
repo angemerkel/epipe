@@ -311,32 +311,13 @@ knitr::kable(removed_probes_df,format = "html")
 ```
 
 
-### Cell type proportion:
+```{r cell_types_analyst}
+#| results: asis
+#| echo: false
 
-To account for the heterogeneity of cell types in our biological samples, we performed a deconvolution analysis to estimate the proportions of different immune cell types. In studies comparing different groups it is important to ensure comparable cell type proportions across samples to avoid bias and to ensure that observed differences are due to biological factors rather than variations in cell composition.
-
-The following immune cell type proportion were predicted: 
-
-- Leukocytes
-
-- Neutrophils
-
-- Monocytes
-
-- B cells
-
-- NK
-
-- CD4T
-
-- CD8T
-
-
-Subsequently, a t-test was performed for each cell type to compare the proportions between the control and lymphatic conditions. The p-values from these tests indicated the statistical significance of the observed differences in cell type proportions.
-
-The results, depicted in the boxplot, show the distribution of cell type proportions across the conditions with the corresponding p-values indicating significant differences.
-
-![Boxplot Cell type proportion](`r img(paths$qc_folder, "Cell_type_prop.png")`){#fig-boxplot_deconv}
+# The same section in both QC reports
+cat(knitr::knit_child(system.file("_qmd/_cell_types.qmd", package = "epipe"), quiet = TRUE), sep = "\n")
+```
 
 
 ### Batch effects:

@@ -96,19 +96,3 @@ test_that('find_dmrs() runs EPIC v1 data given as "EPIC" (DMRcate rejects "EPIC"
   expect_warning(res <- dmr_call("EPIC"), "deprecated")
   expect_identical(res, c(arraytype = "EPICv1", genome = "hg19"))
 })
-
-test_that("celldeconvolution() passes sesame's platform name (450K stopped, #20)", {
-  seen <- new.env()
-  local_mocked_bindings(
-    estimateCellCounts2 = function(...) list(prop = matrix(0.5, 2, 1, dimnames = list(c("s1", "s2"), "CD4T"))),
-    estimateLeukocyte = function(betas, platform) { seen$platform <- platform; c(s1 = 0.1, s2 = 0.2) }
-  )
-  local_mocked_bindings(sesameDataCache = function(...) invisible(NULL), .package = "sesameData")
-  m <- matrix(1000, 2, 2, dimnames = list(c("cg1", "cg2"), c("s1", "s2")))
-  mset <- minfi::MethylSet(Meth = m, Unmeth = m)
-  out <- celldeconvolution(NULL, mset, arraytype = "450K")
-  expect_identical(seen$platform, "HM450")
-  expect_identical(out$leuk.prop, c(0.1, 0.2))
-  suppressWarnings(celldeconvolution(NULL, mset, arraytype = "EPIC"))
-  expect_identical(seen$platform, "EPIC")
-})

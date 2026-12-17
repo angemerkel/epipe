@@ -14,15 +14,26 @@ celldeconvolution(raw_object, object, arraytype)
 \item{arraytype}{Vector containing the name of the array platform. Options: "450K", "EPICv1", "EPICv2" ("EPIC" is accepted for EPIC v1, with a warning).}
 }
 \value{
-A MethylSet object containing deconvolution results in the colData slot.
+\code{object} with the estimates as new columns of its \code{colData()}: one per
+cell type and \code{leuk.prop} (leukocyte fraction). The parameters of both
+estimates are recorded in \code{metadata()$cell_types} and
+\code{metadata()$leukocyte_fraction}: whether they were estimated, the function,
+the package version, the reference, and how it was used.
 }
 \description{
-This function performs deconvolution based on DNA methylation data, estimating cell type proportions
-using raw and normalized methylation datasets. It supports both HM450 and EPIC platforms.
+Estimates the proportions of six blood cell types and a leukocyte fraction
+for every sample, from DNA methylation data of 450K, EPIC v1 or EPICv2 arrays.
+}
+\details{
+The cell types are estimated with the adult blood reference of the
+FlowSorted.Blood.EPIC package, so they are only meaningful for blood samples.
+The leukocyte fraction comes from a separate method of the sesame package,
+made for estimating the infiltration of immune cells in solid tissue.
 }
 \examples{
 data(rgSet)
 data("mSet_normalized")
 deconvoluted<-celldeconvolution(rgSet,mSet_normalized,arraytype='EPICv2')
 colData(deconvoluted)
+S4Vectors::metadata(deconvoluted)$cell_types
 }

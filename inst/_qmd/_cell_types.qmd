@@ -1,0 +1,72 @@
+### Cell type proportion:
+
+```{r}
+eval(
+  substitute(
+    deconvoluted <- tar_read(clean_all_deconv_n),
+    env = list(clean_all_deconv_n=paste0("clean_all_deconv_",values_row$data_names))
+    )
+  )
+eval(
+  substitute(
+    group_column <- tar_read(sample_groups_config_n),
+    env = list(sample_groups_config_n=paste0("sample_groups_config_",values_row$data_names))
+    )
+  )
+
+cell_info <- S4Vectors::metadata(deconvoluted)$cell_types
+leuk_info <- S4Vectors::metadata(deconvoluted)$leukocyte_fraction
+
+made_with <- "The estimate was made with these parameters:"
+# results cached by an epipe version that didn't record the parameters
+not_recorded <- "The parameters were not recorded, because the estimate was made with an earlier version of epipe."
+
+cell_table <- leuk_table <- NULL
+if (!is.null(cell_info)) {
+  cpgs <- if (is.null(cell_info$cpgs_used)) "" else
+    paste0(" (", cell_info$cpgs_used, " of ", cell_info$cpgs_total, " CpGs on this array)")
+  cell_table <- data.frame(
+    c("Estimated", "Function", "Package version", "Reference", "CpGs", "Normalization", "Cell types"),
+    c(if (cell_info$estimated) "yes" else "no", cell_info$method, cell_info$version,
+      cell_info$reference, paste0(cell_info$probes, cpgs), cell_info$normalization,
+      paste(cell_info$cell_types, collapse = ", ")))
+}
+if (!is.null(leuk_info)) {
+  leuk_table <- data.frame(
+    c("Estimated", "Function", "Package version", "Reference"),
+    c(if (leuk_info$estimated) "yes" else "no", leuk_info$method, leuk_info$version,
+      paste("sesame leukocyte reference for", leuk_info$platform)))
+}
+```
+
+Differences in cell type composition between groups can affect differential methylation analysis. The proportions of six blood cell types are estimated for every sample: neutrophils (Neu), monocytes (Mono), B cells (Bcell), natural killer cells (NK), CD4+ and CD8+ T cells (CD4T, CD8T).
+
+**These proportions are only meaningful for blood samples.** They are estimated with an adult blood reference: for other tissues and cell lines the values look plausible but can be misleading.
+
+`r if (is.null(cell_table)) not_recorded else made_with`
+
+```{r}
+if (!is.null(cell_table)) knitr::kable(cell_table, format = "html", col.names = NULL)
+```
+
+The boxplot compares the groups in `r group_column` with a t-test for each cell type and pair of groups. The p-values shown are not corrected for multiple testing.
+
+![Cell type proportions](`r img(paths$qc_folder, "Cell_type_prop.png")`){#fig-boxplot_deconv}
+
+
+### Immune cell infiltration:
+
+The leukocyte fraction (leuk.prop) estimates how much of a sample consists of immune cells. It is a measure of how strongly immune cells have infiltrated a solid tissue, such as a tumour, and whether this differs between groups. It comes from a different method than the cell type proportions.
+
+**It is only meaningful for solid tissue**, not for blood samples or cell lines.
+
+`r if (is.null(leuk_table)) not_recorded else made_with`
+
+```{r}
+if (!is.null(leuk_table)) knitr::kable(leuk_table, format = "html", col.names = NULL)
+```
+
+The boxplot compares the groups in `r group_column` with a t-test for each pair of groups. The p-values shown are not corrected for multiple testing.
+
+![Leukocyte fraction](`r img(paths$qc_folder, "Leukocyte_fraction.png")`){#fig-boxplot_leukocytes}
+
