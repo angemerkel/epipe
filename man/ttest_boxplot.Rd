@@ -9,7 +9,9 @@ ttest_boxplot(
   sampGroup,
   pal = NULL,
   path = "./",
-  filename = "Cell_type_prop.png"
+  filename = "Cell_type_prop.png",
+  variables = c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"),
+  title = "Boxplot. Cell type proportions"
 )
 }
 \arguments{
@@ -22,13 +24,17 @@ ttest_boxplot(
 \item{path}{A character string specifying the directory to save the plot (default: "./").}
 
 \item{filename}{A character string specifying the file name for the saved plot (default: "Cell_type_prop.png").}
+
+\item{variables}{Columns of \code{data} to plot (default: the six blood cell types of \code{\link[=celldeconvolution]{celldeconvolution()}}).}
+
+\item{title}{Title of the plot.}
 }
 \value{
-Saves a boxplot as a PNG file.
+The path of the PNG file the boxplot is saved in, invisibly.
 }
 \description{
-This function performs a t-test to check for statistical differences in cell type proportions between two groups
-and creates a boxplot with statistical annotations.
+This function performs a t-test to check for statistical differences in cell type proportions, or another estimate
+per sample such as the leukocyte fraction, between groups and creates a boxplot with statistical annotations.
 }
 \examples{
 data("ss_all_variables")

@@ -139,10 +139,17 @@ targets <- tarchetypes::tar_map(
              packages = "SummarizedExperiment"),
 
 
-  # T.test and boxplot for deconvoluted data
+  # T.test and boxplot for the cell types and for the leukocyte fraction
   tar_target(boxplot,epipe::ttest_boxplot(data=ss_clean_allvariables,
                                    sampGroup = sampGroups,pal=pal_discrete,
-                                   path = custom_paths[["qc_folder"]])),
+                                   path = custom_paths[["qc_folder"]],
+                                   variables = c("CD8T", "CD4T", "NK", "Bcell", "Mono", "Neu"))),
+  tar_target(boxplot_leukocytes,epipe::ttest_boxplot(data=ss_clean_allvariables,
+                                   sampGroup = sampGroups,pal=pal_discrete,
+                                   path = custom_paths[["qc_folder"]],
+                                   filename = "Leukocyte_fraction.png",
+                                   variables = "leuk.prop",
+                                   title = "Boxplot. Leukocyte fraction")),
 
   # Distribution plots of metadata (exploratory analysis)
   tar_target(distribution_pl,epipe::distribution_plots(data=ss_clean_allvariables,
@@ -329,8 +336,13 @@ targets <- tarchetypes::tar_map(
   # Get parameters to render html reports
   tar_target(ep,tibble::tibble(report_parameters,
                                values_row=jsonlite::toJSON(valss),
-                               # the checksum renders the reports again when a DMR plot changes
-                               paths=jsonlite::toJSON(c(custom_paths, dmrplots_md5 = rlang::hash(dmrplots$md5))),
+                               # the checksums render the reports again when a DMR plot, or the
+                               # parameters or boxplots of the cell-type and leukocyte estimates change
+                               paths=jsonlite::toJSON(c(custom_paths,
+                                                        dmrplots_md5 = rlang::hash(dmrplots$md5),
+                                                        estimates_md5 = rlang::hash(list(
+                                                          S4Vectors::metadata(clean_all_deconv)[c("cell_types", "leukocyte_fraction")],
+                                                          tools::md5sum(c(boxplot, boxplot_leukocytes)))))),
                                output_file = file.path(custom_paths$report_folder,paste0(report_parameters$report_name,".html"))
 
   )),
