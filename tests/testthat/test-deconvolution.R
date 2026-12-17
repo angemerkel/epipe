@@ -101,3 +101,20 @@ test_that("ttest_boxplot() plots the cell types, or the variables asked for (#20
   expect_equal(basename(c(cells, leukocytes)), c("Cell_type_prop.png", "Leukocyte_fraction.png"))
   expect_true(all(file.exists(c(cells, leukocytes))))
 })
+
+test_that("ttest_boxplot() shows p-values with three decimals (#20)", {
+  dir <- paste0(withr::local_tempdir(), "/")
+  # CD4T differs clearly between the groups, NK doesn't
+  ss <- data.frame(Group = rep(c("A", "B"), each = 4),
+                   CD4T = c(0.10, 0.11, 0.12, 0.11, 0.50, 0.51, 0.52, 0.51),
+                   NK = c(0.10, 0.12, 0.14, 0.16, 0.11, 0.12, 0.15, 0.17))
+  labels <- NULL
+  local_mocked_bindings(stat_pvalue_manual = function(data, ...) {
+    labels <<- setNames(data$p_label, data$cell_type)
+    ggpubr::stat_pvalue_manual(data, ...)
+  })
+  ttest_boxplot(ss, "Group", path = dir, variables = c("CD4T", "NK"))
+
+  expect_equal(labels[["CD4T"]], "<0.001")
+  expect_equal(labels[["NK"]], sprintf("%.3f", t.test(NK ~ Group, data = ss)$p.value))
+})

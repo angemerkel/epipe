@@ -56,6 +56,10 @@ ttest_boxplot<-function(data,sampGroup,pal=NULL,path = "./",filename='Cell_type_
   stat.test <- stat.test %>%
     add_xy_position(x = 'cell_type', dodge = 0.8)
 
+  # P-values with three decimals, for readable labels
+  stat.test$p_label <- ifelse(!is.na(stat.test$p) & stat.test$p < 0.001, "<0.001",
+                              sprintf("%.3f", stat.test$p))
+
   # Create the boxplot
   if (is.null(pal)) {
     # Default palette with 9 distinct colors
@@ -72,7 +76,7 @@ ttest_boxplot<-function(data,sampGroup,pal=NULL,path = "./",filename='Cell_type_
 
   # Add statistical test results to the plot
   plot <- bxp + stat_pvalue_manual(
-    stat.test, label = "{p} {p.signif}", tip.length = 0.01, label.vjust = -0.1
+    stat.test, label = "{p_label} {p.signif}", tip.length = 0.01, label.vjust = -0.1
   ) + labs(title = title)
 
   # Save the plot
