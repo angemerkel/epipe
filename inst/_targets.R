@@ -265,8 +265,8 @@ targets <- tarchetypes::tar_map(
   tar_target(dmp_genes,{
     if(nrow(dmps_f)>0){
       dt <- data.table::setDT(dmps_f)
-      dt_g <- dt[,.(Gene=unlist(lapply(strsplit(UCSC_RefGene_Name, ";"),'['))),by=c("diff_meanMeth","Contrast")]
-      dt_g$meandiff<-dt_g$diff_meanMeth
+      dt_g <- dt[,.(Gene=unlist(lapply(strsplit(UCSC_RefGene_Name, ";"),'['))),by=c("deltaBeta","Contrast")]
+      dt_g$meandiff<-dt_g$deltaBeta
       dt_g
     }else{
       dmp_genes<-data.table::data.table(meandiff=numeric(0),Contrast=character(0),Gene=character(0))

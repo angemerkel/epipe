@@ -5,7 +5,8 @@
 #' It builds a design matrix based on the group variable and optional covariates, fits the linear model, and generates contrasts
 #' for pairwise or singular group comparisons.
 #'
-#' @param object A matrix or data frame containing beta values for the analysis.
+#' @param object A matrix of beta values (probes x samples), or a `bigstatsr`
+#'   FBM. The model is fitted on the M-values of these beta values.
 #' @param betas_idx A matrix or data frame providing the indices for the beta values if object class is FBM.
 #' @param group_var  A string specifying the column name for the grouping variable.
 #' @param covs.formula Formula for specifying covariates in the model.
@@ -18,7 +19,21 @@
 #' @param singular Logical indicating whether to create singular group comparisons (default: FALSE).
 #' @param rename Character vector to rename the contrasts.
 #'
-#' @return A limma eBayes model.
+#' @details
+#' The beta values are converted to M-values (`minfi::logit2()`, equal to
+#' `minfi::getM()`) and the linear model is fitted on the M-values: the
+#' variance of beta values depends on the mean methylation, which goes against
+#' limma's assumptions, while M-values largely remove this dependence (Du et
+#' al. 2010, BMC Bioinformatics 11:587). Fitting on beta values is also valid,
+#' but the M-value test is the usual recommendation, and DMRcate also tests
+#' M-values. The coefficients of the fit are therefore differences in M-value;
+#' `DMPextr()` reports them as `deltaM`, next to the difference in beta,
+#' `deltaBeta`. Beta values closer than 1e-6 to 0 or 1 are set to 1e-6 or
+#' 1 - 1e-6 first, with a warning, because they would give infinite M-values;
+#' minfi's `betaThreshold` (`minfi::getBeta()`) and ChAMP's `champ.filter()`
+#' do the same.
+#'
+#' @return A limma eBayes model, fitted on M-values.
 #'
 #' @export
 #'
@@ -43,6 +58,14 @@ mod <- function(object, betas_idx = NULL, group_var = "Sample_Group", covs.formu
     colnames(beta_values) <- betas_idx$cn
     object<- beta_values
   }
+
+  # Fit the model on M-values, not on beta values: the variance of beta values
+  # depends on the mean methylation (small near 0 and 1), which goes against
+  # limma's assumptions; M-values largely remove this dependence (Du et al.
+  # 2010, BMC Bioinformatics 11:587). DMRcate tests on M-values too, so DMPs and
+  # DMRs come from the same kind of test. Effect sizes are still reported and
+  # filtered as differences in beta (see DMPextr()).
+  object <- beta_to_m(object)
 
 
   # Convert metadata to data.table
@@ -160,3 +183,38 @@ contgroup <- function(name, levels) {
   paste0("(", paste(cols, collapse = "+"), ")/", l)
 }
 
+
+#' Convert beta values to M-values
+#'
+#' M-values are `log2(beta / (1 - beta))` (`minfi::logit2()`). With minfi's
+#' default beta values (no offset) this equals `log2(Meth / Unmeth)`, what
+#' `minfi::getM()` returns from the signals. A beta value of exactly 0 or 1
+#' would give an infinite M-value, so values closer than `margin` to 0 or 1
+#' are set to `margin` or `1 - margin` first, with a warning.
+#'
+#' This is established practice, not epipe's own rule: minfi does the same
+#' with the `betaThreshold` argument of `minfi::getBeta()` (also passed on by
+#' `minfi::getM(type = "beta")`), and ChAMP's `champ.filter()` sets beta values
+#' of 0 to 1e-6. Here the betas are already a matrix, so minfi's option can't
+#' be used directly. With noob normalization (and funnorm, which runs noob)
+#' every signal gets an offset, so beta values of exactly 0 or 1 don't occur.
+#'
+#' @param betas Matrix of beta values.
+#' @param margin Smallest distance from 0 and 1 kept (default 1e-6, M-values
+#'   within about +-20).
+#'
+#' @return Matrix of M-values.
+#' @noRd
+beta_to_m <- function(betas, margin = 1e-6) {
+  betas <- as.matrix(betas)
+  low <- which(betas < margin)
+  high <- which(betas > 1 - margin)
+  if (length(low) + length(high) > 0) {
+    warning(length(low) + length(high), " beta values closer than ", margin,
+            " to 0 or 1 were set to ", margin, " or 1 - ", margin,
+            " before converting to M-values.", call. = FALSE)
+    betas[low] <- margin
+    betas[high] <- 1 - margin
+  }
+  minfi::logit2(betas)
+}

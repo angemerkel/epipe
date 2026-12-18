@@ -36,7 +36,8 @@ with probe names as row names), or a \code{bigstatsr} FBM.}
 \item{betas_idx}{For an FBM: a list with the probe names (\code{rn}) and sample
 names (\code{cn}) of its rows and columns.}
 
-\item{mDiff}{Absolute mean methylation difference between groups to filter by.}
+\item{mDiff}{Smallest absolute difference in mean beta between the groups
+(\code{deltaBeta}) to keep a probe.}
 
 \item{ann}{Annotation with one row per probe and probe names as row names,
 e.g. from \code{minfi::getAnnotation()}. Required.}
@@ -54,12 +55,23 @@ parallel.}
 \value{
 A \code{data.frame} with one row per probe and contrast: the annotation
 columns, \code{rn} (the probe's row in the beta matrix), the \code{limma} statistics
-(\code{logFC}, \code{AveExpr}, \code{t}, \code{P.Value}, \code{adj.P.Val}, \code{B}), \code{Type} ("Hyper" or
-"Hypo" from \code{logFC}; replaces an annotation column of that name),
-\code{Contrast} and \code{diff_meanMeth}. \code{diff_meanMeth} is the difference of the
-mean beta values of the groups in the contrast, not adjusted for
-covariates in the model. Row names are the probe names, made unique
-across contrasts.
+(\code{deltaM}, \code{AveExpr}, \code{t}, \code{P.Value}, \code{adj.P.Val}, \code{B}), \code{Type} ("Hyper" or
+"Hypo" from the sign of \code{deltaBeta}; replaces an annotation column of that
+name), \code{Contrast} and \code{deltaBeta}.
+\itemize{
+\item \code{deltaM} is limma's \code{logFC}, the contrast coefficient of the fit: with
+\code{mod()} the change estimated by the model as a difference in M-value
+(log2 scale), adjusted for the covariates in the model. \code{AveExpr} is
+then the mean M-value.
+\item \code{deltaBeta} is the difference in mean methylation between the groups
+of the contrast, as a difference in beta value (methylation level
+between 0 and 1), not adjusted for covariates. With covariates that
+are confounders it can therefore be misleading, together with \code{Type}
+and the \code{mDiff} filter (Kruppa et al. 2021, Clinical Epigenetics
+13:98).
+}
+
+Row names are the probe names, made unique across contrasts.
 }
 \description{
 This function processes a set of contrasts, extracts Differentially Methylated Positions (DMPs) using \code{limma::topTable},
@@ -70,4 +82,11 @@ The contrasts are processed one after another. The difference in mean
 methylation is computed for all probes and contrasts at once as a matrix
 product, so the beta values are read only once and no parallel workers are
 started.
+}
+\details{
+The statistical test comes from \code{fit}, which \code{mod()} fits on M-values; the
+effect size used for filtering (\code{mDiff}) and for \code{Type} is the difference in
+beta, which is easier to interpret. M-values for testing and beta
+differences for reporting is the usual recommendation (Du et al. 2010, BMC
+Bioinformatics 11:587).
 }

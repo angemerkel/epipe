@@ -1,5 +1,6 @@
 # Small limma fit on artificial beta values: 3 groups of 2 samples, probes with
-# different group differences, so that topTable() reorders them.
+# different group differences, so that topTable() reorders them. The fit is on
+# the beta values themselves, so deltaM equals deltaBeta here.
 fake_dmp_input <- function(shift_b = seq(-0.3, 0.3, length.out = 40)) {
   set.seed(1)
   n_probes <- length(shift_b)
@@ -26,9 +27,9 @@ group_mean_diff <- function(input, contrast) {
   rowMeans(m[, input$group == groups[1]]) - rowMeans(m[, input$group == groups[2]])
 }
 
-# Regression test for #13: diff_meanMeth was taken from the wrong rows because
+# Regression test for #13: diff_meanMeth (now deltaBeta) was taken from the wrong rows because
 # the beta row index was overwritten after topTable() sorted the probes.
-test_that("diff_meanMeth is the group-mean difference of each row's own probe", {
+test_that("deltaBeta is the group-mean difference of each row's own probe", {
   input <- fake_dmp_input()
 
   res <- DMPextr(fit = input$fit, ContrastsDM = colnames(input$fit$contrasts),
@@ -41,12 +42,12 @@ test_that("diff_meanMeth is the group-mean difference of each row's own probe", 
     r <- res[Contrast == ct]
     expect_equal(nrow(r), 40)
     expected <- group_mean_diff(input, ct)[r$Name]
-    expect_equal(r$diff_meanMeth, unname(expected), tolerance = 1e-12)
-    expect_equal(r$diff_meanMeth, r$logFC, tolerance = 1e-12)
+    expect_equal(r$deltaBeta, unname(expected), tolerance = 1e-12)
+    expect_equal(r$deltaBeta, r$deltaM, tolerance = 1e-12)
   }
 })
 
-test_that("diff_meanMeth is correct with a file-backed beta matrix", {
+test_that("deltaBeta is correct with a file-backed beta matrix", {
   input <- fake_dmp_input()
   fbm <- bigstatsr::FBM(nrow(input$betas), ncol(input$betas), init = input$betas)
   idx <- list(rn = rownames(input$betas), cn = colnames(input$betas))
@@ -56,7 +57,7 @@ test_that("diff_meanMeth is correct with a file-backed beta matrix", {
                  ann = input$ann, writeOut = FALSE)
 
   expected <- group_mean_diff(input, "A-B")[res$Name]
-  expect_equal(res$diff_meanMeth, unname(expected), tolerance = 1e-12)
+  expect_equal(res$deltaBeta, unname(expected), tolerance = 1e-12)
 })
 
 test_that("the mDiff filter uses each probe's own difference", {
@@ -78,8 +79,8 @@ test_that("the result keeps its layout: data.frame, column order, unique probe r
 
   expect_s3_class(res, "data.frame")
   expect_false(inherits(res, "data.table"))
-  expect_equal(names(res), c("ProbeID", "Name", "chr", "rn", "logFC", "AveExpr", "t",
-                             "P.Value", "adj.P.Val", "B", "Type", "Contrast", "diff_meanMeth"))
+  expect_equal(names(res), c("ProbeID", "Name", "chr", "rn", "deltaM", "AveExpr", "t",
+                             "P.Value", "adj.P.Val", "B", "Type", "Contrast", "deltaBeta"))
   expect_equal(unique(res$Contrast), c("A-B", "A-C"))
   first <- res$Name[res$Contrast == "A-B"]
   second <- res$Name[res$Contrast == "A-C"]
@@ -123,7 +124,7 @@ test_that("a beta value of exactly 0 counts in its group's mean (#7)", {
                  beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
 
   expected <- group_mean_diff(input, "A-B")[res$Name]
-  expect_equal(res$diff_meanMeth, unname(expected), tolerance = 1e-12)
+  expect_equal(res$deltaBeta, unname(expected), tolerance = 1e-12)
 })
 
 test_that("missing ann and misaligned probes give clear errors (#7)", {
@@ -175,8 +176,8 @@ test_that("a subset of contrasts gets the statistics of the named contrast (#7)"
                  beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
 
   expected <- limma::topTable(input$fit, coef = "A-C", number = Inf)
-  expect_equal(res$logFC, expected$logFC)
-  expect_equal(res$diff_meanMeth, res$logFC, tolerance = 1e-12)
+  expect_equal(res$deltaM, expected$logFC)
+  expect_equal(res$deltaBeta, res$deltaM, tolerance = 1e-12)
 })
 
 # Regression test (#28): minfi::getAnnotation() returns an S4Vectors DataFrame;
@@ -191,4 +192,19 @@ test_that("DMPextr() accepts the annotation as an S4Vectors DataFrame", {
   ref <- DMPextr(fit = input$fit, p.value = 1, beta_normalized = input$betas, mDiff = 0,
                  ann = input$ann, writeOut = FALSE)
   expect_equal(res, ref)
+})
+
+# #24: the fit is on M-values, so its coefficient (deltaM) and the difference in
+# beta can have different signs; Type follows deltaBeta, the reported effect size
+test_that("Type is the sign of deltaBeta, not of the fit's coefficient (#24)", {
+  input <- fake_dmp_input()
+  # a fit whose coefficients have the opposite sign of the beta differences
+  flipped <- limma::eBayes(limma::contrasts.fit(
+    limma::lmFit(-input$betas, input$fit$design), input$fit$contrasts))
+
+  res <- DMPextr(fit = flipped, ContrastsDM = "A-B", p.value = 1,
+                 beta_normalized = input$betas, mDiff = 0, ann = input$ann, writeOut = FALSE)
+
+  expect_true(all(sign(res$deltaM) == -sign(res$deltaBeta)))
+  expect_equal(res$Type, ifelse(res$deltaBeta < 0, "Hypo", "Hyper"))
 })

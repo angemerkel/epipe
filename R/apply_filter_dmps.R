@@ -65,7 +65,8 @@ apply_filter_dmps <- function(dmps, dev = "png", p.value = seq(0.00, 0.1, .01),
 #' @param adj.p.value Threshold for the adjusted p-value (default: 0.05).
 #' @param p.value Threshold for the raw p-value (default: 0.01). Used only with
 #'   `p.type = "raw"`.
-#' @param mDiff Threshold for the absolute mean methylation difference (default: 0.3).
+#' @param mDiff Threshold for the absolute difference in mean beta between the
+#'   groups, column `deltaBeta` (default: 0.3).
 #' @param s Logical indicating whether to return summary statistics instead of
 #'   the DMPs.
 #' @param p.type Which p-value to filter by: "adjusted" (default) or "raw".
@@ -86,7 +87,7 @@ filter_dmps <- function(dmps, adj.p.value=0.05,p.value = 0.01, mDiff = 0.3, s = 
     passes <- dmps$P.Value <= p.value
     threshold <- paste("raw p-value <=", p.value)
   }
-  dmps_f <- dmps[passes & abs(dmps$diff_meanMeth) >= mDiff, ]
+  dmps_f <- dmps[passes & abs(dmps$deltaBeta) >= mDiff, ]
 
   no_dmps <- setdiff(unique(dmps$Contrast), dmps_f$Contrast)
   if (length(no_dmps) > 0) {

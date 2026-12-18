@@ -5,7 +5,7 @@ two_contrasts <- function() {
     Contrast = rep(c("A-B", "A-C"), each = 3),
     P.Value = c(0.001, 0.002, 0.5, 0.01, 0.04, 0.6),
     adj.P.Val = c(0.01, 0.04, 0.9, 0.2, 0.3, 0.9),
-    diff_meanMeth = c(0.2, -0.001, 0.3, 0.2, -0.2, 0.2),
+    deltaBeta = c(0.2, -0.001, 0.3, 0.2, -0.2, 0.2),
     Type = c("Hyper", "Hypo", "Hyper", "Hyper", "Hypo", "Hyper"),
     UCSC_RefGene_Name = "G1"
   )

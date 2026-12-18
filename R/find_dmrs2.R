@@ -45,7 +45,7 @@ find_dmrs<-function(beta_values,model,fdr = 0.01, p.value = "fdr", bcutoff = 0.0
   #                here the first
   cpgs <- cpg.annotate(
     datatype = "array",
-    object = minfi::logit2(beta_values),
+    object = beta_to_m(beta_values), # M-values, as in the DMP model (mod())
     what = "M",
     arraytype = array$dmrcate,
     epicv2Filter = "mean", # only used for EPICv2
