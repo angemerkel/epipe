@@ -9,7 +9,8 @@
 #' region data (DMPs or DMRs), including annotations of the top regulated genes.
 #'
 #' @param object A data frame containing differential methylation or region data.
-#'               It should include columns `logFC`, `adj.P.Val`, and `Contrast`.
+#'               It should include columns `deltaBeta` (difference in mean
+#'               beta, the x axis), `P.Value`, `adj.P.Val`, and `Contrast`.
 #' @param path A string indicating the directory path to save the generated plots. Default is the current directory.
 #'
 #' @return A volcano plot is saved as a PNG image in the specified path.
@@ -48,15 +49,15 @@ volcanoplot<-function(object,path="./"){
       threshold<-'P.Value'
     }
 
-    df$diffexpression[df$logFC>0.5 & df[[threshold]]<0.05]<-'UP'
-    df$diffexpression[df$logFC< -0.5 & df[[threshold]]<0.05]<-'DOWN'
+    df$diffexpression[df$deltaBeta>0.5 & df[[threshold]]<0.05]<-'UP'
+    df$diffexpression[df$deltaBeta< -0.5 & df[[threshold]]<0.05]<-'DOWN'
 
      # Select TOP genes DOWN and UP regulated.
     df_upregulated <- df[df$diffexpression == "UP", ]
-    df_upregulated <- df_upregulated[order(df_upregulated[[threshold]], -df_upregulated$logFC), ]
+    df_upregulated <- df_upregulated[order(df_upregulated[[threshold]], -df_upregulated$deltaBeta), ]
 
     df_downregulated <- df[df$diffexpression == "DOWN", ]
-    df_downregulated <- df_downregulated[order(df_downregulated[[threshold]], df_downregulated$logFC), ]
+    df_downregulated <- df_downregulated[order(df_downregulated[[threshold]], df_downregulated$deltaBeta), ]
 
     top_upregulated <- head(df_upregulated, 10)
     top_downregulated <- head(df_downregulated, 10)
@@ -66,11 +67,11 @@ volcanoplot<-function(object,path="./"){
     colors <- c('DOWN' = '#FF4455', 'NS' = 'black', 'UP' = '#00AFBB')
     colors <- colors[unique(df$diffexpression)]
 
-    volcano<-ggplot(data=df, aes(x=logFC, y=-log10(!!rlang::sym(threshold)),col = diffexpression))+
+    volcano<-ggplot(data=df, aes(x=deltaBeta, y=-log10(!!rlang::sym(threshold)),col = diffexpression))+
       geom_hline(yintercept = -log10(0.05), col = "gray", linetype = 'dashed') +
       geom_vline(xintercept = c(-0.5, 0.5), col = "gray", linetype = 'dashed') +
       geom_point(size=1)+
-      labs(x = "log Fold Change", y = paste0("-log10(",threshold,")"),
+      labs(x = "Difference in mean beta", y = paste0("-log10(",threshold,")"),
             title = "Volcano Plot",color='Expression')+
       ggtitle(paste('Volcano Plot: ',contrast_name))+
       scale_color_manual(values= colors,

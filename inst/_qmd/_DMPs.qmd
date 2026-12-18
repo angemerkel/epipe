@@ -25,6 +25,15 @@ contrasts_name<-colnames(model$contrasts)
 
 Significant differences between conditions are calculated by fitting linear regression models (using the limma R-package) and testing for group differences using moderate t-statistics and the associated p-values. 
 
+The models are fitted on M-values (log2 of the ratio of methylated to unmethylated signal), which suit the statistical test better than beta values; the DMRs are tested on M-values too. The DMP tables therefore give two effect sizes per probe and contrast:
+
+- `deltaM`: the change estimated by the model, as a difference in M-value (log2 scale), adjusted for the covariates in the model.
+- `deltaBeta`: the difference in mean methylation between the groups, as a difference in beta value (methylation level between 0 and 1), not adjusted for covariates.
+
+`deltaBeta` is the easier one to interpret: it is used for the minimum methylation difference below and to call a DMP hyper- or hypomethylated.
+
+If the model includes covariates, the p-values and `deltaM` are adjusted for them, but `deltaBeta`, and with it the minimum difference and the hyper/hypo call, is not. If a covariate is a confounder, `deltaBeta` can then be misleading (Kruppa et al. 2021, Clinical Epigenetics 13:98).
+
 Based on the experimental design, specific research and exploratory analysis, we
  
  i) implement the model: ( Group + `r covs` )
@@ -77,7 +86,7 @@ if (isTRUE(values_row$dmp_pvalue == "raw")){
 ```
 
 
-- Minimum mean methylation difference between groups: mdiff > `r mdiffDMPs`
+- Minimum mean methylation difference between groups: |deltaBeta| >= `r mdiffDMPs`
 
 - Significantly different when: `r treshold` <= `r value_filter`
 

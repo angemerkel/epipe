@@ -22,7 +22,8 @@
 #'   with probe names as row names), or a `bigstatsr` FBM.
 #' @param betas_idx For an FBM: a list with the probe names (`rn`) and sample
 #'   names (`cn`) of its rows and columns.
-#' @param mDiff Absolute mean methylation difference between groups to filter by.
+#' @param mDiff Smallest absolute difference in mean beta between the groups
+#'   (`deltaBeta`) to keep a probe.
 #' @param ann Annotation with one row per probe and probe names as row names,
 #'   e.g. from `minfi::getAnnotation()`. Required.
 #' @param writedir Path prefix for the output files: each contrast is written to
@@ -32,14 +33,30 @@
 #'   parallel.
 #' @param columns Unused; kept for backward compatibility.
 #'
+#' @details
+#' The statistical test comes from `fit`, which `mod()` fits on M-values; the
+#' effect size used for filtering (`mDiff`) and for `Type` is the difference in
+#' beta, which is easier to interpret. M-values for testing and beta
+#' differences for reporting is the usual recommendation (Du et al. 2010, BMC
+#' Bioinformatics 11:587).
+#'
 #' @return A `data.frame` with one row per probe and contrast: the annotation
 #'   columns, `rn` (the probe's row in the beta matrix), the `limma` statistics
-#'   (`logFC`, `AveExpr`, `t`, `P.Value`, `adj.P.Val`, `B`), `Type` ("Hyper" or
-#'   "Hypo" from `logFC`; replaces an annotation column of that name),
-#'   `Contrast` and `diff_meanMeth`. `diff_meanMeth` is the difference of the
-#'   mean beta values of the groups in the contrast, not adjusted for
-#'   covariates in the model. Row names are the probe names, made unique
-#'   across contrasts.
+#'   (`deltaM`, `AveExpr`, `t`, `P.Value`, `adj.P.Val`, `B`), `Type` ("Hyper" or
+#'   "Hypo" from the sign of `deltaBeta`; replaces an annotation column of that
+#'   name), `Contrast` and `deltaBeta`.
+#'   * `deltaM` is limma's `logFC`, the contrast coefficient of the fit: with
+#'     `mod()` the change estimated by the model as a difference in M-value
+#'     (log2 scale), adjusted for the covariates in the model. `AveExpr` is
+#'     then the mean M-value.
+#'   * `deltaBeta` is the difference in mean methylation between the groups
+#'     of the contrast, as a difference in beta value (methylation level
+#'     between 0 and 1), not adjusted for covariates. With covariates that
+#'     are confounders it can therefore be misleading, together with `Type`
+#'     and the `mDiff` filter (Kruppa et al. 2021, Clinical Epigenetics
+#'     13:98).
+#'
+#'   Row names are the probe names, made unique across contrasts.
 #'
 #' @import data.table
 #' @import limma
@@ -136,16 +153,20 @@ DMPextr <- function(
     }
 
     DMP_1 <- cbind(ann[tt$rn], data.table::as.data.table(tt[, stats_columns]))
+    # limma's logFC is the difference in the values fitted, M-values with mod()
+    data.table::setnames(DMP_1, "logFC", "deltaM")
+    deltaBeta <- diffs[tt$rn, k]
 
-    # Add a "Type" column based on logFC
+    # Add a "Type" column from the sign of the difference in beta, the effect
+    # size reported and filtered on
     DMP_1$Type <- "Hyper"
-    DMP_1$Type[which(DMP_1$logFC < 0)] <- "Hypo"
+    DMP_1$Type[which(deltaBeta < 0)] <- "Hypo"
 
     DMP_1$Contrast <- rep(contrast, nrow(DMP_1))
-    DMP_1$diff_meanMeth <- diffs[tt$rn, k]
+    DMP_1$deltaBeta <- deltaBeta
 
     # Filter for absolute methylation difference
-    keep <- which(abs(DMP_1$diff_meanMeth) >= mDiff)
+    keep <- which(abs(DMP_1$deltaBeta) >= mDiff)
     DMP_1 <- DMP_1[keep]
 
     # Write output file

@@ -20,7 +20,8 @@ mod(
 )
 }
 \arguments{
-\item{object}{A matrix or data frame containing beta values for the analysis.}
+\item{object}{A matrix of beta values (probes x samples), or a \code{bigstatsr}
+FBM. The model is fitted on the M-values of these beta values.}
 
 \item{betas_idx}{A matrix or data frame providing the indices for the beta values if object class is FBM.}
 
@@ -45,12 +46,26 @@ mod(
 \item{rename}{Character vector to rename the contrasts.}
 }
 \value{
-A limma eBayes model.
+A limma eBayes model, fitted on M-values.
 }
 \description{
 This function is used to construct models and contrasts for differential expression analysis using limma.
 It builds a design matrix based on the group variable and optional covariates, fits the linear model, and generates contrasts
 for pairwise or singular group comparisons.
+}
+\details{
+The beta values are converted to M-values (\code{minfi::logit2()}, equal to
+\code{minfi::getM()}) and the linear model is fitted on the M-values: the
+variance of beta values depends on the mean methylation, which goes against
+limma's assumptions, while M-values largely remove this dependence (Du et
+al. 2010, BMC Bioinformatics 11:587). Fitting on beta values is also valid,
+but the M-value test is the usual recommendation, and DMRcate also tests
+M-values. The coefficients of the fit are therefore differences in M-value;
+\code{DMPextr()} reports them as \code{deltaM}, next to the difference in beta,
+\code{deltaBeta}. Beta values closer than 1e-6 to 0 or 1 are set to 1e-6 or
+1 - 1e-6 first, with a warning, because they would give infinite M-values;
+minfi's \code{betaThreshold} (\code{minfi::getBeta()}) and ChAMP's \code{champ.filter()}
+do the same.
 }
 \examples{
 data("beta_matrix")

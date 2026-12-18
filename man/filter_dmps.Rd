@@ -21,7 +21,8 @@ filter_dmps(
 \item{p.value}{Threshold for the raw p-value (default: 0.01). Used only with
 \code{p.type = "raw"}.}
 
-\item{mDiff}{Threshold for the absolute mean methylation difference (default: 0.3).}
+\item{mDiff}{Threshold for the absolute difference in mean beta between the
+groups, column \code{deltaBeta} (default: 0.3).}
 
 \item{s}{Logical indicating whether to return summary statistics instead of
 the DMPs.}

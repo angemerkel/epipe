@@ -8,7 +8,8 @@ volcanoplot(object, path = "./")
 }
 \arguments{
 \item{object}{A data frame containing differential methylation or region data.
-It should include columns \code{logFC}, \code{adj.P.Val}, and \code{Contrast}.}
+It should include columns \code{deltaBeta} (difference in mean
+beta, the x axis), \code{P.Value}, \code{adj.P.Val}, and \code{Contrast}.}
 
 \item{path}{A string indicating the directory path to save the generated plots. Default is the current directory.}
 }
